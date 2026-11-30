@@ -27,6 +27,10 @@ v2.10.0 will. GitHub hides the comment when rendering, and only fixes for
 bugs of our own making need it - a fix for a long-standing bug or something
 on Riot's end is news to everyone, so leave those unmarked.
 
+## v2.14.21 - 2026-11-30
+
+- Stat tiles keep their numbers on one line. When a tile is too narrow for the 30-day change beside the number, the change now drops beneath it instead of splitting in the middle.
+
 ## v2.14.20 - 2026-11-30
 
 - The Community page's Games analyzed tile no longer breaks out the imported count. The weekly chart still shows imported games in their own shade.

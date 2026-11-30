@@ -100,12 +100,12 @@ export function StatTile({
   return (
     <div className={`${PANEL} p-[18px] ${className}`}>
       <p className={LABEL}>{label}</p>
-      <p className={`text-2xl font-bold mt-1 ${valueClassName}`}>
-        {value}
+      <p
+        className={`flex flex-wrap items-baseline gap-x-2 text-2xl font-bold mt-1 ${valueClassName}`}
+      >
+        <span className="whitespace-nowrap">{value}</span>
         {delta && (
-          <span className="block min-[420px]:inline min-[420px]:ml-2 text-xs font-semibold text-lol-win">
-            {delta}
-          </span>
+          <span className="whitespace-nowrap text-xs font-semibold text-lol-win">{delta}</span>
         )}
       </p>
       {sub && <p className="text-xs text-lol-text mt-0.5">{sub}</p>}

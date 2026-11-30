@@ -13,6 +13,8 @@ export interface CommunityTotals {
 export interface GamesPerDayRow {
   day: string;
   games: number;
+  // How many of those games were imported rather than contributed by a player
+  imported_games?: number;
 }
 
 // When each patch was first and last seen in a contributed game. Riot
@@ -79,6 +81,25 @@ export async function fetchCommunityGrowth(): Promise<CommunityGrowth | null> {
   }
 }
 
+// The part of the totals that comes from players opting in, as opposed to the
+// imports that make up most of the database. Optional: a missing view leaves
+// the page showing the combined numbers it showed before.
+export interface CommunityOrigin {
+  imported_games: number;
+  organic_contributors: number;
+  new_organic_contributors_30d: number;
+  organic_median_games: number;
+}
+
+export async function fetchCommunityOrigin(): Promise<CommunityOrigin | null> {
+  try {
+    const rows = await fetchAllRows<CommunityOrigin>("community_origin");
+    return rows[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchMedianGamesPerContributor(): Promise<number | null> {
   try {
     const rows = await fetchAllRows<{ median_games_per_contributor: number }>("community_medians");
@@ -105,16 +126,20 @@ export interface CommunityImpactData {
   coverage: MatchupCoverage | null;
   growth: CommunityGrowth | null;
   medianPerContributor: number | null;
+  origin: CommunityOrigin | null;
 }
 
 export async function loadCommunityImpact(): Promise<CommunityImpactData> {
-  const [totals, perDay, spans, coverage, growth, medianPerContributor] = await Promise.all([
-    fetchCommunityTotals(),
-    fetchGamesPerDay(),
-    fetchPatchSpans(),
-    fetchMatchupCoverage(),
-    fetchCommunityGrowth(),
-    fetchMedianGamesPerContributor(),
-  ]);
-  return { totals, perDay, spans, coverage, growth, medianPerContributor };
+  const [totals, perDay, spans, coverage, growth, medianPerContributor, origin] = await Promise.all(
+    [
+      fetchCommunityTotals(),
+      fetchGamesPerDay(),
+      fetchPatchSpans(),
+      fetchMatchupCoverage(),
+      fetchCommunityGrowth(),
+      fetchMedianGamesPerContributor(),
+      fetchCommunityOrigin(),
+    ],
+  );
+  return { totals, perDay, spans, coverage, growth, medianPerContributor, origin };
 }

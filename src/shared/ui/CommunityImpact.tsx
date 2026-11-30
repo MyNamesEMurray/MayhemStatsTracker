@@ -19,7 +19,7 @@ function weekStart(day: string): string {
 }
 
 // The impact of the crowdsourced database: every number here exists because
-// of the one-time seed at launch, which most of it still comes from, or
+// of imported match histories, which most of it still comes from, or
 // because a player opted in since. There is no other source of ARAM Mayhem
 // data. Shared by the site and the desktop app; each loads the numbers its own
 // way and passes them in.
@@ -38,7 +38,10 @@ export default function CommunityImpact({
   const spans = data?.spans ?? [];
   const coverage = data?.coverage ?? null;
   const growth = data?.growth ?? null;
-  const medianPerContributor = data?.medianPerContributor ?? null;
+  const origin = data?.origin ?? null;
+  // Without the origin split the page reads as it did before: everyone counts
+  // as a contributor and nothing is marked imported
+  const medianPerContributor = origin?.organic_median_games ?? data?.medianPerContributor ?? null;
 
   // Bar chart over the last 12 weeks (Monday start, gaps filled with zero).
   // community_games_per_day buckets by game_creation, so a game counts in the
@@ -46,20 +49,24 @@ export default function CommunityImpact({
   // newest bar is the week so far.
   const chart = useMemo(() => {
     if (!perDay.length) return [];
-    const byWeek = new Map<string, number>();
+    const byWeek = new Map<string, { games: number; imported: number }>();
     for (const r of perDay) {
       const w = weekStart(r.day);
-      byWeek.set(w, (byWeek.get(w) ?? 0) + r.games);
+      const cur = byWeek.get(w) ?? { games: 0, imported: 0 };
+      cur.games += r.games;
+      cur.imported += r.imported_games ?? 0;
+      byWeek.set(w, cur);
     }
     const last = new Date(weekStart(perDay[perDay.length - 1].day) + "T00:00:00Z").getTime();
-    const weeks: { day: string; end: string; games: number }[] = [];
+    const weeks: { day: string; end: string; games: number; imported: number }[] = [];
     for (let i = CHART_WEEKS - 1; i >= 0; i--) {
       const t = last - i * 7 * DAY_MS;
       const key = new Date(t).toISOString().slice(0, 10);
       weeks.push({
         day: key,
         end: new Date(t + 6 * DAY_MS).toISOString().slice(0, 10),
-        games: byWeek.get(key) ?? 0,
+        games: byWeek.get(key)?.games ?? 0,
+        imported: byWeek.get(key)?.imported ?? 0,
       });
     }
     return weeks;
@@ -114,10 +121,12 @@ export default function CommunityImpact({
     coverage && possibleMatchups > 0
       ? ((coverage.matchups / possibleMatchups) * 100).toFixed(1)
       : "0.0";
-  // Median of the complete weeks in the chart; the newest bar is still filling
+  // Median of the complete weeks in the chart; the newest bar is still filling.
+  // Counts the games players contributed, not the imports, which arrive in
+  // bursts that say nothing about how active the community is.
   const full = chart
     .slice(0, -1)
-    .map((w) => w.games)
+    .map((w) => w.games - w.imported)
     .sort((a, b) => a - b);
   const mid = Math.floor(full.length / 2);
   const perWeek = full.length
@@ -129,6 +138,9 @@ export default function CommunityImpact({
   const plus = (n: number | null | undefined, unit = "") =>
     n ? `+${n.toLocaleString()}${unit} / 30d` : undefined;
   const performances = totals ? totals.games * 10 : 0;
+  const importedGames = origin?.imported_games ?? 0;
+  const contributors = origin?.organic_contributors ?? totals?.contributors ?? null;
+  const newContributors = origin?.new_organic_contributors_30d ?? growth?.new_contributors_30d;
   const since = totals?.first_game_ms
     ? new Date(totals.first_game_ms).toLocaleDateString("en-US", {
         month: "long",
@@ -152,13 +164,18 @@ export default function CommunityImpact({
       <div className="grid grid-cols-2 min-[881px]:grid-cols-4 gap-4">
         <StatTile
           label="Contributors"
-          value={totals ? totals.contributors.toLocaleString() : "-"}
-          delta={plus(growth?.new_contributors_30d)}
+          value={contributors != null ? contributors.toLocaleString() : "-"}
+          delta={plus(newContributors)}
         />
         <StatTile
           label="Games analyzed"
           value={totals ? totals.games.toLocaleString() : "-"}
           delta={plus(growth?.new_games_30d)}
+          sub={
+            totals && importedGames > 0
+              ? `${(totals.games - importedGames).toLocaleString()} from players, ${importedGames.toLocaleString()} imported`
+              : undefined
+          }
         />
         <StatTile
           label="Gameplay analyzed"
@@ -203,6 +220,18 @@ export default function CommunityImpact({
 
       <div className={`${PANEL} p-[18px]`}>
         <p className={`${LABEL} mb-3`}>Games played per week - last 12 weeks</p>
+        {importedGames > 0 && (
+          <p className="flex gap-4 mb-2 text-[11px] text-lol-text">
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block w-2.5 h-2.5 rounded-[2px] bg-lol-gold/70" />
+              From players
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block w-2.5 h-2.5 rounded-[2px] bg-lol-text/35" />
+              Imported
+            </span>
+          </p>
+        )}
         {chart.length === 0 ? (
           <p className="text-sm text-lol-text">No data yet.</p>
         ) : (
@@ -222,12 +251,22 @@ export default function CommunityImpact({
                   return (
                     <div
                       key={d.day}
-                      className="relative rounded-t-[3px] bg-lol-gold/70 hover:bg-lol-gold transition-colors min-w-0"
+                      className="relative flex flex-col rounded-t-[3px] overflow-visible hover:brightness-125 transition-[filter] min-w-0"
                       style={{
                         height: `${Math.max(d.games > 0 ? 6 : 1.5, (d.games / maxGames) * 100)}%`,
                       }}
-                      title={`Week of ${d.day}: ${d.games} game${d.games === 1 ? "" : "s"}${patch ? ` · patch ${patch}` : ""}`}
+                      title={`Week of ${d.day}: ${d.games} game${d.games === 1 ? "" : "s"}${d.imported > 0 ? ` (${d.games - d.imported} from players, ${d.imported} imported)` : ""}${patch ? ` · patch ${patch}` : ""}`}
                     >
+                      {d.imported > 0 && (
+                        <span
+                          className="block rounded-t-[3px] bg-lol-text/35 min-h-px"
+                          style={{ flex: d.imported }}
+                        />
+                      )}
+                      <span
+                        className={`block bg-lol-gold/70 ${d.imported > 0 ? "" : "rounded-t-[3px]"}`}
+                        style={{ flex: Math.max(d.games - d.imported, d.imported > 0 ? 0 : 1) }}
+                      />
                       <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-0.5 whitespace-nowrap text-[10px] text-lol-text">
                         {COMPACT.format(d.games)}
                       </span>

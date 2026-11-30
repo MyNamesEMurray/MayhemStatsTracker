@@ -27,6 +27,10 @@ v2.10.0 will. GitHub hides the comment when rendering, and only fixes for
 bugs of our own making need it - a fix for a long-standing bug or something
 on Riot's end is news to everyone, so leave those unmarked.
 
+## v2.14.19 - 2026-11-30
+
+- The Community page now separates games players contributed from games imported into the database. The weekly chart shows the two in different shades, and the contributor numbers count only players who opted in.
+
 ## v2.14.18 - 2026-11-22
 
 - Augments the game data lists with a blank name, like the Pentakill augment, now show as "Augment 3176" instead of an empty row.

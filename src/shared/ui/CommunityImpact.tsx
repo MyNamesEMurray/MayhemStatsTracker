@@ -171,11 +171,6 @@ export default function CommunityImpact({
           label="Games analyzed"
           value={totals ? totals.games.toLocaleString() : "-"}
           delta={plus(growth?.new_games_30d)}
-          sub={
-            totals && importedGames > 0
-              ? `${(totals.games - importedGames).toLocaleString()} from players, ${importedGames.toLocaleString()} imported`
-              : undefined
-          }
         />
         <StatTile
           label="Gameplay analyzed"

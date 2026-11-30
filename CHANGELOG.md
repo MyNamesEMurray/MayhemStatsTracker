@@ -27,6 +27,10 @@ v2.10.0 will. GitHub hides the comment when rendering, and only fixes for
 bugs of our own making need it - a fix for a long-standing bug or something
 on Riot's end is news to everyone, so leave those unmarked.
 
+## v2.14.22 - 2026-11-30
+
+- The Community page's Contributors tile counts every source of games again, as it did before.
+
 ## v2.14.21 - 2026-11-30
 
 - Stat tiles keep their numbers on one line, and the 30-day change always sits beneath the number instead of splitting in the middle when a tile is narrow.

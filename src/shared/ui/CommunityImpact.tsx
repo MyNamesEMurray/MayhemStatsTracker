@@ -139,8 +139,8 @@ export default function CommunityImpact({
     n ? `+${n.toLocaleString()}${unit} / 30d` : undefined;
   const performances = totals ? totals.games * 10 : 0;
   const importedGames = origin?.imported_games ?? 0;
-  const contributors = origin?.organic_contributors ?? totals?.contributors ?? null;
-  const newContributors = origin?.new_organic_contributors_30d ?? growth?.new_contributors_30d;
+  const contributors = totals?.contributors ?? null;
+  const newContributors = growth?.new_contributors_30d;
   const since = totals?.first_game_ms
     ? new Date(totals.first_game_ms).toLocaleDateString("en-US", {
         month: "long",

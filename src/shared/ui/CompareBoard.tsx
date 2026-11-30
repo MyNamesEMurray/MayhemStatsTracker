@@ -442,14 +442,16 @@ export default function CompareBoard({
         <div className="text-center text-lol-text py-20">Loading patches...</div>
       )}
       {!error && from !== to && ready && (
-        <p className="text-xs tabular-nums">
-          {formatPatch(from)}: {joined.totalFrom.toLocaleString()}{" "}
-          {view === "champions" ? "games" : "picks"}
-          {" · "}
-          {formatPatch(to)}: {joined.totalTo.toLocaleString()}{" "}
-          {view === "champions" ? "games" : "picks"}
-          {" · "}
-          {about}
+        <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs tabular-nums">
+          <span className="whitespace-nowrap">
+            {formatPatch(from)}: {joined.totalFrom.toLocaleString()}{" "}
+            {view === "champions" ? "games" : "picks"}
+          </span>
+          <span className="whitespace-nowrap">
+            {formatPatch(to)}: {joined.totalTo.toLocaleString()}{" "}
+            {view === "champions" ? "games" : "picks"}
+          </span>
+          <span className="whitespace-nowrap">{about}</span>
         </p>
       )}
       {!error && from !== to && ready && (

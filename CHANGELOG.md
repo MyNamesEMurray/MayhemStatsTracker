@@ -27,6 +27,10 @@ v2.10.0 will. GitHub hides the comment when rendering, and only fixes for
 bugs of our own making need it - a fix for a long-standing bug or something
 on Riot's end is news to everyone, so leave those unmarked.
 
+## v2.14.23 - 2026-11-30
+
+- The patch comparison page keeps each patch's game count and the "How is this calculated?" link in one piece, so a narrow window no longer splits them mid-phrase.
+
 ## v2.14.22 - 2026-11-30
 
 - The Community page's Contributors tile counts every source of games again, as it did before.

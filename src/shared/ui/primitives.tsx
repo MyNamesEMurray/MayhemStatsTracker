@@ -91,7 +91,7 @@ export function StatTile({
   label: string;
   value: string | number;
   sub?: string;
-  // A small green change beside the value, e.g. "+12 / 30d"
+  // A small green change under the value, e.g. "+12 / 30d"
   delta?: string;
   // For a value that carries meaning - a win rate, a performance ramp
   valueClassName?: string;
@@ -100,14 +100,8 @@ export function StatTile({
   return (
     <div className={`${PANEL} p-[18px] ${className}`}>
       <p className={LABEL}>{label}</p>
-      <p
-        className={`flex flex-wrap items-baseline gap-x-2 text-2xl font-bold mt-1 ${valueClassName}`}
-      >
-        <span className="whitespace-nowrap">{value}</span>
-        {delta && (
-          <span className="whitespace-nowrap text-xs font-semibold text-lol-win">{delta}</span>
-        )}
-      </p>
+      <p className={`text-2xl font-bold mt-1 whitespace-nowrap ${valueClassName}`}>{value}</p>
+      {delta && <p className="text-xs font-semibold text-lol-win mt-0.5">{delta}</p>}
       {sub && <p className="text-xs text-lol-text mt-0.5">{sub}</p>}
     </div>
   );

@@ -29,7 +29,7 @@ on Riot's end is news to everyone, so leave those unmarked.
 
 ## v2.14.21 - 2026-11-30
 
-- Stat tiles keep their numbers on one line. When a tile is too narrow for the 30-day change beside the number, the change now drops beneath it instead of splitting in the middle.
+- Stat tiles keep their numbers on one line, and the 30-day change always sits beneath the number instead of splitting in the middle when a tile is narrow.
 
 ## v2.14.20 - 2026-11-30
 

@@ -16,7 +16,9 @@ name: Release
 # The repository holds the website as well as the app, so a merge that only
 # changes website/, the Supabase functions, or the design canvases must not cut
 # an app release. The gate job below decides, and says why in the run summary
-# either way.
+# either way. Code in src/shared is part of the app as well as the site, so
+# changing it does cut a release; put [skip release] in the pull request title
+# to leave one out.
 #
 # The version is a patch bump per app merge on the highest v* tag - see
 # .github/scripts/next-version.mts for the exact rule and
@@ -111,6 +113,21 @@ jobs:
               exit 0
             fi
           else
+            # A merge whose message says [skip release] is left out on request,
+            # for a change to shared code that matters to the website but is
+            # not worth a new app. Its app changes still ship with the next
+            # release, and a manual run ships them at once. Merging a pull
+            # request puts its title in the merge commit message, so putting
+            # the marker in the title is enough.
+            if git log -1 --format=%B "$GITHUB_SHA" | grep -qiF '[skip release]'; then
+              echo "release=false" >> "$GITHUB_OUTPUT"
+              {
+                echo "### No release - skipped on request"
+                echo
+                echo "The merge message says \`[skip release]\`. Its app changes ship with the next release, or run this workflow by hand to ship them now."
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
             # A push to main: compare against what main was before it. A
             # force-push or a first push leaves no usable "before", so fall back
             # to the first parent - for a merge commit that is main's previous

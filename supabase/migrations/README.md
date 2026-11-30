@@ -1,6 +1,6 @@
 # Migrations
 
-Twenty-eight migrations have been applied to the community stats project. Until
+Thirty migrations have been applied to the community stats project. Until
 2026-08-28 only six of them were in this repository, and the seven missing ones
 included the base schema: every table, every foreign key, the row level
 security posture, and the withdrawal function. They existed only inside the

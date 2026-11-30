@@ -2,7 +2,7 @@
 
 Desktop app for tracking ARAM Mayhem match history in League of Legends. It connects to the League Client (LCU) and records your matches automatically - and, if you opt in, contributes them **anonymously** to the community database behind the public stats site:
 
-**[MayhemStats.com](https://mayhemstats.com/)** - augment and champion tier lists, win rates, matchups and per-champion ideal builds, built from a one-time seed of match histories at launch and the games players running this app have contributed since. The seed is described on the site's [privacy page](https://mayhemstats.com/privacy/#seed).
+**[MayhemStats.com](https://mayhemstats.com/)** - augment and champion tier lists, win rates, matchups and per-champion ideal builds, built from a imported match histories, the first at launch, and the games players running this app have contributed since. The imports are described on the site's [privacy page](https://mayhemstats.com/privacy/#seed).
 
 ## Why this exists
 

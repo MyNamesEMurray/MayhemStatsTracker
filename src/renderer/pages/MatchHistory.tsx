@@ -83,10 +83,13 @@ export default function MatchHistory() {
     queues: [],
   });
   // The patches the selection covers, which is what every query below filters
-  // on. Undefined means every patch.
+  // on. Undefined means every patch. Keyed on the list's contents: these
+  // options are refetched whenever `patches` changes, and each answer is a new
+  // array, so depending on its identity refetches forever.
+  const patchKey = filterOptions.patches.join(",");
   const patches = useMemo(
     () => patchesIn(patchSelection, filterOptions.patches),
-    [patchSelection, filterOptions.patches],
+    [patchSelection, patchKey],
   );
   const [multikillFilter, setMultikillFilter] = useState<MultikillType[]>([]);
   const [sort, setSort] = useState<MatchSort | undefined>(undefined);
@@ -162,10 +165,9 @@ export default function MatchHistory() {
     const unsub = window.api.onGamesUpdated(() => {
       refetchDashboard();
       fetchOptions();
-      reload();
     });
     return unsub;
-  }, [championFilter, patches, queueFilter, refetchDashboard, reload]);
+  }, [championFilter, patches, queueFilter, refetchDashboard]);
 
   // Catch up on anything recorded while the app sat in the tray
   useOnWindowFocus(() => {

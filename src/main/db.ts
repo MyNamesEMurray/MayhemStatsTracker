@@ -311,6 +311,15 @@ function createTables() {
   } catch {
     // Column already exists
   }
+  // Match history's default order, unfiltered and on one queue and patch. These
+  // sit here rather than with the other indexes because they need the column
+  // the migration above adds.
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_games_favorite_date
+      ON games(favorite DESC, game_creation DESC);
+    CREATE INDEX IF NOT EXISTS idx_games_queue_patch_date
+      ON games(queue_id, game_version, favorite DESC, game_creation DESC);
+  `);
 
   // Migration: add platform_id (e.g. "NA1") and backfill from raw_json. Game
   // ids are only unique per platform, so it's half of the community upload's
@@ -934,6 +943,10 @@ function matchOrderBy(sort?: string, sortDir?: string): string {
   if (key === "score") parts.push("ps.score IS NULL");
   parts.push(`${MATCH_SORT_COLUMNS[key]} ${dir}`);
   if (key !== "date") parts.push("g.game_creation DESC");
+  // Ties need a fixed order or a game can repeat or go missing between pages.
+  // Ascending because that is the order rowids already have inside the indexes;
+  // DESC would make the default view sort.
+  parts.push("g.game_id ASC");
   return parts.join(", ");
 }
 
@@ -983,6 +996,8 @@ export function getMatchHistory(
     ${whereSql}
   `)
     .get(...params) as any;
+  // The page is picked by id first: sorting the full rows ran the lobby maxima
+  // and augment lookups for every game skipped on the way to it.
   const matches = db
     .prepare(`
     SELECT g.game_id, g.queue_id, g.game_creation, g.game_duration, g.is_remake, g.favorite, g.puuid, g.game_version,
@@ -995,9 +1010,15 @@ export function getMatchHistory(
            ${MAX_STAT_COLUMNS}
     FROM games g
     JOIN player_stats ps ON g.game_id = ps.game_id
-    ${whereSql}
+    WHERE g.game_id IN (
+      SELECT g.game_id
+      FROM games g
+      JOIN player_stats ps ON g.game_id = ps.game_id
+      ${whereSql}
+      ORDER BY g.favorite DESC, ${orderBy}
+      LIMIT ? OFFSET ?
+    )
     ORDER BY g.favorite DESC, ${orderBy}
-    LIMIT ? OFFSET ?
   `)
     .all(...params, limit, offset);
   return { matches, total: total.count };
@@ -1443,7 +1464,7 @@ export function getChampionMatchHistory(
     FROM games g
     JOIN player_stats ps ON g.game_id = ps.game_id
     ${whereSql}
-    ORDER BY g.game_creation DESC
+    ORDER BY g.game_creation DESC, g.game_id ASC
     LIMIT ? OFFSET ?
   `)
     .all(...params, limit, offset);

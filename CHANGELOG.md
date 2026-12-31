@@ -27,6 +27,12 @@ v2.10.0 will. GitHub hides the comment when rendering, and only fixes for
 bugs of our own making need it - a fix for a long-standing bug or something
 on Riot's end is news to everyone, so leave those unmarked.
 
+## v2.14.24 - 2026-12-31
+
+- The Matches page no longer keeps rereading your match history in the background while it's open, so it uses far less CPU.
+- Match history loads faster when you have thousands of games, most of all when you sort by score, KDA, kills or oldest first.
+- Exported backup files are smaller.
+
 ## v2.14.23 - 2026-11-30
 
 - The patch comparison page keeps each patch's game count and the "How is this calculated?" link in one piece, so a narrow window no longer splits them mid-phrase.

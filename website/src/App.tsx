@@ -209,11 +209,23 @@ export default function App() {
   // arrives behind it and only feeds the widening banner, which is a
   // progressive enhancement rather than the primary render, so its latency is
   // not felt as a spinner.
+  //
+  // The Community page uses none of it, so a visit that lands there waits
+  // until the reader opens a page that does. Once started it stays started:
+  // going back to Community must not cancel or repeat the load.
+  const [started, setStarted] = useState(!onCommunityPage);
+  if (!started && !onCommunityPage) setStarted(true);
   useEffect(() => {
+    if (!started) return;
     let active = true;
     setError(null);
 
     (async () => {
+      // Names don't depend on the patch list, so they go out alongside it
+      const names = Promise.all([loadChampionData(), loadAugmentData()]);
+      // Awaited below; this only keeps an early failure from being reported as
+      // unhandled while the patch list is still loading
+      names.catch(() => {});
       const spans = await fetchPatchSpans();
       if (!active) return;
       const newest = spans.map((s) => s.patch).sort((a, b) => comparePatches(b, a));
@@ -225,11 +237,10 @@ export default function App() {
       // empty board; fetching everything is what this did before staging and
       // is never wrong, only slower.
       const first = newest.length > 0 ? newest.slice(0, 1) : undefined;
-      const [championRows, augments, championData, augmentData] = await Promise.all([
+      const [championRows, augments, [championData, augmentData]] = await Promise.all([
         fetchChampionStats(first),
         fetchAugmentTotalsReport(first),
-        loadChampionData(),
-        loadAugmentData(),
+        names,
       ]);
       if (!active) return;
       noteAugments(first, augments.failed);
@@ -270,7 +281,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [started]);
 
   // A champion page's own rows. Fetched when the page opens and kept until a
   // different champion is opened, so going back to the tier list and returning
@@ -286,20 +297,18 @@ export default function App() {
   const championPatchKey = championPatches?.join(",") ?? "*";
   useEffect(() => {
     if (selectedChampion == null) return;
-    const current = championRows?.championId === selectedChampion ? championRows : null;
-    if (current?.patchKey === championPatchKey) return;
+    if (championRows?.championId === selectedChampion && championRows.patchKey === championPatchKey)
+      return;
     let active = true;
     setChampionRowsError(null);
     Promise.all([
       fetchChampionAugments(selectedChampion, championPatches),
       fetchChampionItems(selectedChampion, championPatches),
-      current ? current.purchaseRows : fetchChampionPurchases(selectedChampion),
+      fetchChampionPurchases(selectedChampion, championPatches),
       // Matchups are the one of the four that can fail without taking the
       // page with it: the rollup is newer than the others, so a deploy where
       // the view is not there yet loses a panel rather than a champion page.
-      current
-        ? current.matchupRows
-        : fetchChampionMatchups(selectedChampion).catch(() => [] as MatchupStatRow[]),
+      fetchChampionMatchups(selectedChampion, championPatches).catch(() => [] as MatchupStatRow[]),
     ])
       .then(([augmentRows, itemRows, purchaseRows, matchupRows]) => {
         if (active)

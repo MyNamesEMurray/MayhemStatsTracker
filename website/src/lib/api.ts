@@ -96,23 +96,41 @@ export interface ItemPurchaseRow {
   avg_first_buy_s: number;
 }
 
+// The tier lists and the Compare tab share these, so a patch one of them has
+// (or is still waiting on) is not downloaded again for the other. In memory
+// only: every visit starts from fresh rollups, and a saved copy hours old would
+// not match them. A failed request is dropped, so asking again retries it.
+const BOARD_TTL_MS = 10 * 60 * 1000;
+const championStats = createPatchRowCache<ChampionStatRow>({
+  view: "champion_stats",
+  ttlMs: BOARD_TTL_MS,
+});
+const augmentTotals = createPatchRowCache<AugmentTotalRow>({
+  view: "augment_totals",
+  ttlMs: BOARD_TTL_MS,
+});
+
 // Undefined means every patch, which is what "All patches" asks for and what
 // nothing else should. The board only ever renders a handful, so pulling the
 // rest is bytes nobody reads: 21 patches cost 237 KB gzipped against 12 KB for
 // the current one, and that gap widens by about 11 KB with every patch Riot
 // ships.
 export function fetchChampionStats(patches?: string[]): Promise<ChampionStatRow[]> {
-  return fetchAllRows<ChampionStatRow>(
-    "champion_stats",
-    `select=*&order=patch,queue_id,champion_id${patchFilter(patches)}`,
+  return championStats.load("all", patches, (p) =>
+    fetchAllRows<ChampionStatRow>(
+      "champion_stats",
+      `select=*&order=patch,queue_id,champion_id${patchFilter(p)}`,
+    ),
   );
 }
 
 // Throws on failure, so a caller that can show an error (Compare) does.
 export function fetchAugmentTotalsStrict(patches?: string[]): Promise<AugmentTotalRow[]> {
-  return fetchAllRows<AugmentTotalRow>(
-    "augment_totals",
-    `select=*&order=patch,queue_id,augment_id${patchFilter(patches)}`,
+  return augmentTotals.load("all", patches, (p) =>
+    fetchAllRows<AugmentTotalRow>(
+      "augment_totals",
+      `select=*&order=patch,queue_id,augment_id${patchFilter(p)}`,
+    ),
   );
 }
 
@@ -132,31 +150,6 @@ export async function fetchAugmentTotalsReport(
   }
 }
 
-// The Compare tab asks for two patches at a time and flips between them, so it
-// keeps what it fetched for a few minutes instead of downloading it again. In
-// memory only: the tier lists refetch fresh rollups on every visit, and a saved
-// copy hours older than theirs would make the two disagree.
-const COMPARE_TTL_MS = 10 * 60 * 1000;
-const championStatsCache = createPatchRowCache<ChampionStatRow>({
-  view: "champion_stats",
-  ttlMs: COMPARE_TTL_MS,
-});
-const augmentTotalsCache = createPatchRowCache<AugmentTotalRow>({
-  view: "augment_totals",
-  ttlMs: COMPARE_TTL_MS,
-});
-
-export function fetchChampionStatsFor(patches: string[]): Promise<ChampionStatRow[]> {
-  return championStatsCache.load("compare", patches, fetchChampionStats);
-}
-
-// The strict fetch, so a failure rejects and is not cached. The forgiving one
-// would store an empty list for ten minutes and Compare would say there is no
-// data until it expired.
-export function fetchAugmentTotalsFor(patches: string[]): Promise<AugmentTotalRow[]> {
-  return augmentTotalsCache.load("compare", patches, fetchAugmentTotalsStrict);
-}
-
 // Everything below is per-champion or per-augment, fetched when a page that
 // needs it opens. Filtering server-side keeps a champion page to a couple of
 // thousand rows instead of the half-million the full grain would cost.
@@ -165,6 +158,14 @@ const augmentStats = createPatchRowCache<AugmentStatRow>({
   store: localStore,
 });
 const itemStats = createPatchRowCache<ItemStatRow>({ view: "item_stats", store: localStore });
+const purchaseStats = createPatchRowCache<ItemPurchaseRow>({
+  view: "item_purchase_stats",
+  store: localStore,
+});
+const matchupStats = createPatchRowCache<MatchupStatRow>({
+  view: "champion_matchups",
+  store: localStore,
+});
 
 export function fetchChampionAugments(
   championId: number,
@@ -189,10 +190,16 @@ export function fetchChampionItems(championId: number, patches?: string[]): Prom
   );
 }
 
-export function fetchChampionPurchases(championId: number): Promise<ItemPurchaseRow[]> {
-  return fetchAllRows<ItemPurchaseRow>(
-    "item_purchase_stats",
-    `select=*&champion_id=eq.${championId}&order=patch,queue_id,item_id`,
+export function fetchChampionPurchases(
+  championId: number,
+  patches?: string[],
+): Promise<ItemPurchaseRow[]> {
+  return purchaseStats.load(`champion:${championId}`, patches, (p) =>
+    fetchAllRows<ItemPurchaseRow>(
+      "item_purchase_stats",
+      `select=*&champion_id=eq.${championId}&order=patch,queue_id,item_id${patchFilter(p)}`,
+      { count: false },
+    ),
   );
 }
 
@@ -252,9 +259,12 @@ export function fetchChampionMatchups(
   championId: number,
   patches?: string[],
 ): Promise<MatchupStatRow[]> {
-  return fetchAllRows<MatchupStatRow>(
-    "champion_matchups",
-    `select=*&champion_id=eq.${championId}&order=patch,queue_id,opponent_id${patchFilter(patches)}`,
+  return matchupStats.load(`champion:${championId}`, patches, (p) =>
+    fetchAllRows<MatchupStatRow>(
+      "champion_matchups",
+      `select=*&champion_id=eq.${championId}&order=patch,queue_id,opponent_id${patchFilter(p)}`,
+      { count: false },
+    ),
   );
 }
 

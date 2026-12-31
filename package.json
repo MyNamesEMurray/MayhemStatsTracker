@@ -13,6 +13,7 @@
     "preview": "electron-vite preview",
     "postinstall": "electron-builder install-app-deps",
     "rebuild": "electron-builder install-app-deps",
+    "dist:store": "npm run typecheck && electron-vite build && electron-builder --win appx --publish never",
     "dist": "npm run typecheck && electron-vite build && electron-builder --win --publish never",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
@@ -74,6 +75,17 @@
       "oneClick": true,
       "perMachine": false,
       "deleteAppDataOnUninstall": false
+    },
+    "appx": {
+      "artifactName": "MayhemStats-Store.${ext}",
+      "identityName": "MayhemStats.Tracker.Test",
+      "applicationId": "MayhemStatsTracker",
+      "publisher": "CN=MayhemStats Test",
+      "publisherDisplayName": "MayhemStats",
+      "backgroundColor": "#0b0e14",
+      "customManifestPath": "appxmanifest.xml",
+      "minVersion": "10.0.18362.0",
+      "maxVersionTested": "10.0.26100.0"
     }
   }
 }

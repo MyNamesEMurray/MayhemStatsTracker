@@ -446,9 +446,11 @@ export default function Settings() {
           <SettingRow
             name="Start with Windows"
             description={
-              startup?.supported === false
-                ? "Available in the installed and portable builds - not when running from source"
-                : "Launch MayhemStats Tracker to the tray when you sign in, so games are recorded without opening it first"
+              startup?.store
+                ? "Turn this on in Windows Settings, under Apps > Startup"
+                : startup?.supported === false
+                  ? "Available in the installed and portable builds - not when running from source"
+                  : "Launch MayhemStats Tracker to the tray when you sign in, so games are recorded without opening it first"
             }
           >
             <Toggle
@@ -463,18 +465,20 @@ export default function Settings() {
           >
             <Toggle checked={liveTracking} onChange={handleLiveTrackingToggle} />
           </SettingRow>
-          <SettingRow
-            name="Check for updates"
-            description="Updates are checked at launch and every few hours; this checks right now"
-          >
-            <button
-              onClick={handleCheckUpdates}
-              disabled={checkingUpdate}
-              className={BUTTON_SECONDARY}
+          {startup && !startup.store && (
+            <SettingRow
+              name="Check for updates"
+              description="Updates are checked at launch and every few hours; this checks right now"
             >
-              {checkingUpdate ? "Checking..." : "Check now"}
-            </button>
-          </SettingRow>
+              <button
+                onClick={handleCheckUpdates}
+                disabled={checkingUpdate}
+                className={BUTTON_SECONDARY}
+              >
+                {checkingUpdate ? "Checking..." : "Check now"}
+              </button>
+            </SettingRow>
+          )}
           {updateCheckStatus && <p className="text-xs text-lol-text">{updateCheckStatus}</p>}
         </Panel>
 

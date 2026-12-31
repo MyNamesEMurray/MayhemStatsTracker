@@ -11,11 +11,20 @@ import { app } from "electron";
 export const HIDDEN_FLAG = "--hidden";
 
 function supported(): boolean {
-  return app.isPackaged && (process.platform === "win32" || process.platform === "darwin");
+  // A Store app's startup entry is in its manifest and switched in Windows Settings
+  return (
+    !process.windowsStore &&
+    app.isPackaged &&
+    (process.platform === "win32" || process.platform === "darwin")
+  );
 }
 
 function exePath(): string {
   return process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
+}
+
+export function isStoreBuild(): boolean {
+  return process.windowsStore === true;
 }
 
 export function getStartupEnabled(): boolean {

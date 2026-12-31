@@ -358,12 +358,20 @@ export function registerIpcHandlers() {
 
   // Launch on login (into the tray)
   ipcMain.handle("startup:status", () => {
-    return { supported: startup.isStartupSupported(), enabled: startup.getStartupEnabled() };
+    return {
+      store: startup.isStoreBuild(),
+      supported: startup.isStartupSupported(),
+      enabled: startup.getStartupEnabled(),
+    };
   });
 
   ipcMain.handle("startup:set-enabled", (_event, enabled: boolean) => {
     const applied = startup.setStartupEnabled(enabled);
-    return { supported: startup.isStartupSupported(), enabled: applied };
+    return {
+      store: startup.isStoreBuild(),
+      supported: startup.isStartupSupported(),
+      enabled: applied,
+    };
   });
 
   // Live game debug recorder

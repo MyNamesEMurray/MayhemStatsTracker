@@ -20,6 +20,9 @@ export interface UpdateInfo {
 }
 
 export async function checkForUpdate(): Promise<UpdateInfo> {
+  // The Store updates its own installs, and running our installer from one
+  // would leave a second copy beside it
+  if (process.windowsStore) return { hasUpdate: false, current: app.getVersion() };
   try {
     // The whole list, not just /latest: someone several versions behind should
     // read everything they're about to install, not only the last entry.
@@ -75,7 +78,7 @@ export async function downloadAndInstall(
 ): Promise<{ success: boolean; error?: string }> {
   // Set by electron-builder's portable launcher; absent in dev and installed builds
   const portableExe = process.env.PORTABLE_EXECUTABLE_FILE;
-  const installed = !portableExe && app.isPackaged;
+  const installed = !portableExe && app.isPackaged && !process.windowsStore;
   if (!portableExe && !installed) {
     return { success: false, error: "In-app update only works in packaged builds" };
   }

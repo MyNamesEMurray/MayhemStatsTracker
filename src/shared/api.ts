@@ -318,6 +318,8 @@ export interface TeammateDetail {
 }
 
 export interface StartupStatus {
+  // Installed from the Microsoft Store, where Windows runs both startup and updates
+  store: boolean;
   // False in dev builds, where there is no installed exe to register
   supported: boolean;
   enabled: boolean;

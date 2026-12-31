@@ -173,7 +173,7 @@ export default function CommunityImpact({
           delta={plus(growth?.new_games_30d)}
         />
         <StatTile
-          label="Gameplay analyzed"
+          label="Time played"
           value={totals ? `${formatHours(hours)} h` : "-"}
           delta={plus(growth && Math.round(growth.new_seconds_30d / 3600), " h")}
         />

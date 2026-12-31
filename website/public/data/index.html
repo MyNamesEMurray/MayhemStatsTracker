@@ -17,9 +17,48 @@
     <link rel="stylesheet" href="/data/portal.css" />
   </head>
   <body>
-    <main>
-      <a class="back" href="/">← Back to the stats</a>
-      <h1>ARAM Mayhem data</h1>
+    <!-- The site's header, as website/src/App.tsx draws it -->
+    <header class="site">
+      <div class="wrap">
+        <a class="logo" href="/">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5" />
+            <line x1="13" x2="19" y1="19" y2="13" />
+            <line x1="16" x2="20" y1="16" y2="20" />
+            <line x1="19" x2="21" y1="21" y2="19" />
+            <polyline points="14.5 6.5 18 3 21 3 21 6 17.5 10" />
+            <line x1="5" x2="9" y1="14" y2="18" />
+            <line x1="7" x2="4" y1="17" y2="20" />
+            <line x1="3" x2="5" y1="19" y2="21" />
+          </svg>
+          <span>MAYHEM<b>STATS</b></span>
+        </a>
+        <nav aria-label="Site">
+          <a href="/">Champions</a>
+          <a href="/?tab=augments">Augments</a>
+          <a href="/?tab=compare">Compare</a>
+          <a href="/community/">Community</a>
+          <a href="/data/" aria-current="page">API</a>
+        </nav>
+        <a class="button gold download" href="/download/">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <path d="M12 3v12" />
+            <path d="m7 10 5 5 5-5" />
+            <path d="M4 21h16" />
+          </svg>
+          Download app
+        </a>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="title">
+        <h1>Data &amp; API</h1>
+        <span>ARAM Mayhem · downloads updated daily</span>
+      </div>
+      <nav class="tabs" aria-label="Data">
+        <a href="/data/" aria-current="page">Downloads and access</a>
+        <a href="/data/api/">API guide</a>
+      </nav>
       <p>
         Everything here is free for non-commercial use, with credit to MayhemStats. Paid tools and
         services can't use it. Monetized videos and articles can. The
@@ -31,9 +70,61 @@
         Wins, games and combat totals for each champion, augment and item, one JSON file per patch.
         Updated daily. No account needed.
       </p>
-      <ul id="downloads" class="plain">
-        <li>Loading…</li>
-      </ul>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Patch</th>
+              <th>Matches</th>
+              <th>Size</th>
+              <th><span class="unseen">Download</span></th>
+            </tr>
+          </thead>
+          <tbody id="downloads">
+            <tr>
+              <td colspan="4">Loading…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="which">Which one do you need?</h2>
+      <div class="options">
+        <div class="card">
+          <h3>Downloads</h3>
+          <p><strong>Free for anyone.</strong> No account.</p>
+          <ul>
+            <li>Each champion</li>
+            <li>Each augment on each champion</li>
+            <li>Each item on each champion</li>
+            <li>The newest 5 patches, as files</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>API key</h3>
+          <p><strong>Quick request.</strong> Any reason will do.</p>
+          <ul>
+            <li>Everything in the downloads</li>
+            <li>Augments across all champions</li>
+            <li>Champion matchups</li>
+            <li>Every patch, with only the columns and champions you pick</li>
+          </ul>
+          <p><a href="/data/api/#build">Look at the data first</a></p>
+        </div>
+        <div class="card">
+          <h3>Other data</h3>
+          <p><strong>Reviewed by hand.</strong> Tell us about your project.</p>
+          <ul>
+            <li>Individual matches with nothing that identifies players</li>
+            <li>Totals the API doesn't have, like win rate by game length</li>
+          </ul>
+        </div>
+      </div>
+      <p>
+        Wins, games or picks come with all of the totals. Champions and augments also have kills,
+        deaths, assists and damage. We don't have player names, ranks or shielding, so nobody can
+        get those.
+      </p>
 
       <h2 id="account-heading">API access and match records</h2>
       <p id="message" role="status" aria-live="polite" hidden></p>
@@ -45,65 +136,35 @@
         </p></noscript
       >
 
+      <h2 id="contributor-id">Your API key isn't your contributor ID</h2>
+      <p>
+        If you share games from the MayhemStats Tracker app, it uploads them under a random
+        contributor ID made on your computer. The two are completely separate. We never link an API
+        account to a contributor ID, and you don't need one to have the other. Contributor IDs are
+        never in the downloads, the API or match records.
+      </p>
+
       <h2 id="api">Using the API</h2>
       <p>
-        Once your key is approved, send it in the <code>Authorization</code> header. Each account
-        can make 60 requests a minute and 2,000 a day.
-      </p>
-      <pre><code>curl -H "Authorization: Bearer YOUR_KEY" \
-  "https://lmzenzxbhotszvwsnhlm.supabase.co/functions/v1/data-api/totals/champions?patch=26.24"</code></pre>
-      <div class="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Endpoint</th>
-              <th>What it returns</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>/totals/champions</code></td>
-              <td>Each champion</td>
-            </tr>
-            <tr>
-              <td><code>/totals/augments</code></td>
-              <td>Each augment, across all champions</td>
-            </tr>
-            <tr>
-              <td><code>/totals/champion-augments</code></td>
-              <td>Each augment on each champion</td>
-            </tr>
-            <tr>
-              <td><code>/totals/champion-items</code></td>
-              <td>Each item players finished the game with, on each champion</td>
-            </tr>
-            <tr>
-              <td><code>/totals/matchups</code></td>
-              <td>Each champion against each opponent</td>
-            </tr>
-            <tr>
-              <td><code>/matches/REQUEST_ID</code></td>
-              <td>The match records from your approved request</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p>
-        Totals need a <code>patch</code>. If a response has a <code>next_offset</code>, call again
-        with <code>offset</code> set to it. Match records work the same way with
-        <code>next_after</code> and <code>after</code>. Champions, augments and items are Riot's
-        numeric IDs, and values are totals rather than averages.
+        The <a href="/data/api/">API guide</a> explains every endpoint, and has a helper that shows
+        sample rows and writes the call for you to run with your key.
       </p>
 
       <footer>
+        <nav aria-label="More">
+          <a href="/guide/">ARAM Mayhem guide</a>
+          <a href="/about/">About &amp; methodology</a>
+          <a href="/community/">Community Impact</a>
+          <a href="/data/">Data &amp; API</a>
+          <a href="/data/terms/">Data terms</a>
+          <a href="/privacy/">Privacy</a>
+          <a href="/download/">Download MayhemStats Tracker</a>
+          <a href="https://github.com/MyNamesEMurray/MayhemStatsTracker">GitHub</a>
+        </nav>
         <p>
           MayhemStats isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot
           Games or anyone officially involved in producing or managing League of Legends. League of
           Legends and Riot Games are trademarks or registered trademarks of Riot Games, Inc.
-        </p>
-        <p>
-          <a href="/">Stats</a> · <a href="/data/terms/">Data terms</a> ·
-          <a href="/privacy/">Privacy</a> · <a href="/about/">About</a>
         </p>
       </footer>
     </main>

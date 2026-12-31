@@ -24,6 +24,9 @@ const STATUS = {
   cancelled: "Cancelled",
 };
 
+// Reasons shorter than this get a second look before they are sent
+const SHORT_REASON = 60;
+
 const $ = (id) => document.getElementById(id);
 let files = { patches: [], champions: {} };
 
@@ -217,7 +220,7 @@ function askForKeyCard(me) {
       { className: "card" },
       el("h3", { textContent: "API key" }),
       el("p", {
-        textContent: `Your request is waiting for review. Sent ${day(waiting.created_at)}. We'll email you the answer.`,
+        textContent: `Your request is waiting for review. Sent ${day(waiting.created_at)}. You'll usually hear back by email within 24 hours.`,
       }),
       cancelButton(waiting),
     );
@@ -231,6 +234,12 @@ function askForKeyCard(me) {
     el("h3", { textContent: "API key" }),
     last ? el("p", { textContent: `Your last request: ${STATUS[last.status]}.` }) : null,
     last?.note ? el("p", { className: "purpose", textContent: last.note }) : null,
+    el(
+      "p",
+      {},
+      "A key gets you champion, augment, item and matchup totals for every patch. ",
+      el("a", { href: "/data/api/#build", textContent: "See the data before you ask" }),
+    ),
     field("Why do you want it?", reason),
     el("p", {
       id: "key_reason_hint",
@@ -242,7 +251,7 @@ function askForKeyCard(me) {
       async () => {
         await portal("request", { kind: "key", purpose: reason.value });
         await render();
-        say("Request sent.");
+        say("Request sent! You'll usually hear back by email within 24 hours.");
       },
       "main",
     ),
@@ -269,7 +278,7 @@ function keyCard(me) {
   const status = el("p", {
     textContent: me.key
       ? `Your key ends in ${me.key.key_hint}, made ${day(me.key.created_at)}. You've made ${me.calls_today.toLocaleString()} of 2,000 requests in the last 24 hours.`
-      : "You're approved. Create your key to start.",
+      : "You're approved. Create your key, then follow the API guide to use it.",
   });
   const create = button(me.key ? "Replace key" : "Create key", make, me.key ? "" : "main");
   return el(
@@ -292,6 +301,35 @@ function keyCard(me) {
 const field = (label, input) => el("div", {}, el("label", { htmlFor: input.id }, label), input);
 const option = (value, textContent) => el("option", { value, textContent });
 
+// A short answer is allowed, but only after a second look at it. Resolves to
+// whether to send it; closing the pop-up any other way means not yet.
+function sendShortReason() {
+  const more = el("button", { type: "button", className: "main", textContent: "Add more" });
+  const anyway = el("button", { type: "button", textContent: "Send anyway" });
+  const dialog = el(
+    "dialog",
+    {},
+    el("h3", { id: "short-title", textContent: "Is this enough to go on?" }),
+    el("p", {
+      textContent:
+        "Someone reads every request, and one that doesn't say what the data is for will probably be denied. A sentence or two about your project helps a lot.",
+    }),
+    more,
+    anyway,
+  );
+  dialog.setAttribute("aria-labelledby", "short-title");
+  more.addEventListener("click", () => dialog.close());
+  anyway.addEventListener("click", () => dialog.close("send"));
+  document.body.append(dialog);
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      resolve(dialog.returnValue === "send");
+    });
+  });
+}
+
 function requestForm() {
   const kind = el(
     "select",
@@ -309,7 +347,6 @@ function requestForm() {
   const purpose = el("textarea", {
     id: "purpose",
     required: true,
-    minLength: 20,
     maxLength: 2000,
   });
   const patches = files.patches.map((p) =>
@@ -356,7 +393,13 @@ function requestForm() {
     "form",
     { className: "card" },
     el("h3", { textContent: "Ask for other data" }),
-    el("p", { textContent: "For anything the downloads and API totals don't cover." }),
+    el(
+      "p",
+      {},
+      "For individual matches, or totals the API doesn't have. If it's in the ",
+      el("a", { href: "/data/api/#endpoints", textContent: "list of what the API covers" }),
+      ", you only need a key.",
+    ),
     field("What do you need?", kind),
     field("Project name", name),
     field("Project link, if you have one", url),
@@ -367,6 +410,10 @@ function requestForm() {
   );
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (purpose.value.trim().length < SHORT_REASON && !(await sendShortReason())) {
+      purpose.focus();
+      return;
+    }
     send.disabled = true;
     say("");
     try {
@@ -381,7 +428,7 @@ function requestForm() {
         record_count: Number(count.value),
       });
       await render();
-      say("Request sent. We'll email you the answer.");
+      say("Request sent! You'll usually hear back by email within 24 hours.");
     } catch (err) {
       say(err.message);
     } finally {
@@ -528,21 +575,28 @@ async function loadFiles() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     files = await res.json();
     $("downloads").replaceChildren(
-      ...files.patches.map((p) =>
-        el(
-          "li",
+      ...files.patches.map((p) => {
+        const link = el("a", {
+          className: "button",
+          href: `/data/files/${p.patch}.json`,
+          download: `mayhemstats-${p.patch}.json`,
+          textContent: "Download",
+        });
+        link.setAttribute("aria-label", `Download patch ${p.patch}`);
+        return el(
+          "tr",
           {},
-          el("a", {
-            href: `/data/files/${p.patch}.json`,
-            download: `mayhemstats-${p.patch}.json`,
-            textContent: `Patch ${p.patch}`,
-          }),
-          ` · ${p.matches.toLocaleString()} matches · ${(p.bytes / 1e6).toFixed(1)} MB`,
-        ),
-      ),
+          el("td", { className: "strong", textContent: p.patch }),
+          el("td", { textContent: p.matches.toLocaleString() }),
+          el("td", { textContent: `${(p.bytes / 1e6).toFixed(1)} MB` }),
+          el("td", { className: "end" }, link),
+        );
+      }),
     );
   } catch {
-    $("downloads").replaceChildren(el("li", { textContent: "The files didn't load. Try again." }));
+    $("downloads").replaceChildren(
+      el("tr", {}, el("td", { colSpan: 4, textContent: "The files didn't load. Try again." })),
+    );
   }
 }
 

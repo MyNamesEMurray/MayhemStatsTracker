@@ -6,9 +6,9 @@
 // token here. The maintainer is whoever's GitHub id is in admin_config under
 // data_admin_github_id; there is no separate review link to leak or expire.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { decisionEmail, requestEmail, type GitHubProfile, type GitHubRepo } from "./email.ts";
 import { githubIdentity, parseRequest, TERMS_VERSION, UUID_RE } from "./validate.ts";
 
-const PORTAL = "https://mayhemstats.com/data/";
 const MAX_REQUESTS_PER_DAY = 5;
 
 const CORS = {
@@ -27,23 +27,13 @@ function json(body: unknown, status = 200): Response {
 const hex = (bytes: Uint8Array) =>
   Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 
-const esc = (s: unknown) =>
-  String(s)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-
-const wants = (request: any) =>
-  request.kind === "key"
-    ? "an API key"
-    : request.kind === "matches"
-      ? `${request.record_count} matches from ${request.patches.join(", ")} for ${request.project_name}`
-      : `other data for ${request.project_name}`;
-
 // To the maintainer when `to` is null. A failure is logged and swallowed: what
 // the email is about is already saved, and shows on the portal either way.
-async function sendEmail(supabase: any, to: string | null, subject: string, html: string) {
+async function sendEmail(
+  supabase: any,
+  to: string | null,
+  { subject, html }: { subject: string; html: string },
+): Promise<boolean> {
   try {
     const cfg = await supabase
       .from("admin_config")
@@ -51,7 +41,7 @@ async function sendEmail(supabase: any, to: string | null, subject: string, html
       .in("key", ["notify_email", "digest_from", "resend_api_key", "data_reply_to"]);
     const conf = new Map<string, string>((cfg.data ?? []).map((r: any) => [r.key, r.value]));
     const recipient = to ?? conf.get("notify_email");
-    if (!conf.get("resend_api_key") || !recipient) return;
+    if (!conf.get("resend_api_key") || !recipient) return false;
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
@@ -68,8 +58,10 @@ async function sendEmail(supabase: any, to: string | null, subject: string, html
       }),
     });
     if (!res.ok) console.error(`email: resend error ${res.status}`);
+    return res.ok;
   } catch (err) {
     console.error("email failed", err);
+    return false;
   }
 }
 
@@ -83,22 +75,75 @@ async function emailDecision(supabase: any, id: string) {
   if (!request) return;
   const { data } = await supabase.auth.admin.getUserById(request.user_id);
   if (!data?.user?.email) return;
-  const [subject, line] = {
-    approved: ["Your request was approved", `You asked for ${wants(request)}, and it's approved.`],
-    denied: [
-      "About your request",
-      `You asked for ${wants(request)}. We can't share that this time.`,
-    ],
-    revoked: ["Your access has ended", `Your access to ${wants(request)} has ended.`],
-  }[request.status as "approved" | "denied" | "revoked"];
-  await sendEmail(
-    supabase,
-    data.user.email,
-    `MayhemStats: ${subject}`,
-    `<p>${esc(line)}</p>
-      ${request.note ? `<p style="white-space:pre-wrap">${esc(request.note)}</p>` : ""}
-      <p><a href="${PORTAL}">Open the data portal</a></p>`,
-  );
+  await sendEmail(supabase, data.user.email, decisionEmail(request));
+}
+
+// What GitHub shows anyone about an account, looked up by id so that a renamed
+// account is still the right one. GitHub limits calls without a login by IP
+// address, which edge functions share, so coming back empty is normal and the
+// email says so.
+async function githubProfile(
+  id: string,
+): Promise<{ profile: GitHubProfile | null; repos: GitHubRepo[] }> {
+  const get = async (path: string) => {
+    const res = await fetch(`https://api.github.com/${path}`, {
+      headers: { Accept: "application/vnd.github+json", "User-Agent": "MayhemStats" },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  };
+  try {
+    const profile = await get(`user/${id}`);
+    const repos = await get(
+      `users/${encodeURIComponent(profile.login)}/repos?sort=pushed&per_page=3`,
+    ).catch(() => []);
+    return { profile, repos };
+  } catch (err) {
+    console.error("github profile", err);
+    return { profile: null, repos: [] };
+  }
+}
+
+// One email per person whose hour is up. A request is marked only once its
+// email is away, so a failure is tried again on the next run.
+async function sendDigests(supabase: any): Promise<number> {
+  const due = await supabase.rpc("data_digest_due");
+  if (due.error) throw due.error;
+  let sent = 0;
+  for (const userId of new Set<string>(due.data.map((r: any) => r.user_id))) {
+    const requests = due.data.filter((r: any) => r.user_id === userId);
+    const [account, past] = await Promise.all([
+      supabase
+        .from("data_accounts")
+        .select("github_id, github_login")
+        .eq("user_id", userId)
+        .single(),
+      supabase
+        .from("data_requests")
+        .select("status")
+        .eq("user_id", userId)
+        .neq("status", "pending"),
+    ]);
+    if (account.error) {
+      console.error("digest account", account.error);
+      continue;
+    }
+    const github = { id: account.data.github_id, login: account.data.github_login };
+    const found = await githubProfile(github.id);
+    const email = requestEmail({ github, ...found, requests, past: past.data ?? [] });
+    if (!(await sendEmail(supabase, null, email))) continue;
+    const upd = await supabase
+      .from("data_requests")
+      .update({ notified_at: new Date().toISOString() })
+      .in(
+        "id",
+        requests.map((r: any) => r.id),
+      );
+    if (upd.error) console.error("digest mark", upd.error);
+    sent++;
+  }
+  return sent;
 }
 
 Deno.serve(async (req: Request) => {
@@ -121,6 +166,23 @@ Deno.serve(async (req: Request) => {
     console.error(what, error);
     return json({ error: "Something went wrong. Try again in a minute." }, 500);
   };
+
+  // From cron, by way of invoke_data_digest()
+  if (body?.action === "send_digests") {
+    const cron = await supabase
+      .from("admin_config")
+      .select("value")
+      .eq("key", "cron_secret")
+      .maybeSingle();
+    if (!cron.data?.value || body.cronSecret !== cron.data.value) {
+      return json({ error: "Not allowed." }, 403);
+    }
+    try {
+      return json({ sent: await sendDigests(supabase) });
+    } catch (err) {
+      return failed("digest", err);
+    }
+  }
 
   const token = req.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1] ?? "";
   const auth = await supabase.auth.getUser(token);
@@ -263,14 +325,7 @@ Deno.serve(async (req: Request) => {
       return json({ error: "You already have a request waiting for review." }, 409);
     }
     if (ins.error) return failed("request", ins.error);
-    await sendEmail(
-      supabase,
-      null,
-      `MayhemStats: data request from ${github.login}`,
-      `<p><strong>${esc(github.login)}</strong> asked for ${esc(wants(parsed.request))}.</p>
-        <p style="white-space:pre-wrap">${esc(parsed.request.purpose)}</p>
-        <p><a href="${PORTAL}#review">Review it on the data portal</a></p>`,
-    );
+    // The maintainer hears about it from sendDigests()
     return json({ ok: true });
   }
 

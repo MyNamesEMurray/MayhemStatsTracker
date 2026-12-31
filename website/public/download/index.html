@@ -54,12 +54,8 @@
       .downloads {
         display: grid;
         gap: 1rem;
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
         margin: 1.5rem 0 0.5rem;
-      }
-
-      .downloads {
-        grid-template-columns: 1fr 1fr;
       }
 
       .dl {
@@ -374,7 +370,7 @@
         <p>
           <a href="/">Stats</a> · <a href="/guide/">ARAM Mayhem guide</a> ·
           <a href="/about/">About</a> · <a href="/community/">Community impact</a> ·
-          <a href="/privacy/">Privacy</a> ·
+          <a href="/data/">Data &amp; API</a> · <a href="/privacy/">Privacy</a> ·
           <a href="https://github.com/MyNamesEMurray/MayhemStatsTracker">GitHub</a>
         </p>
       </footer>

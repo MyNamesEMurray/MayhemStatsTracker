@@ -72,9 +72,8 @@ export function parseRequest(body: any): { request: DataRequest } | { error: str
     return { error: "The project name must be 2 to 100 characters." };
   }
   const purpose = text(body?.purpose);
-  if (purpose.length < 20 || purpose.length > 2000) {
-    return { error: "Describe your plan in 20 to 2,000 characters." };
-  }
+  if (purpose.length < 2) return { error: "Say what data you want, and why." };
+  if (purpose.length > 2000) return { error: "Keep your reason under 2,000 characters." };
 
   let project_url: string | null = null;
   if (text(body?.project_url)) {

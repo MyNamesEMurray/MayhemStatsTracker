@@ -72,7 +72,8 @@ describe("parseRequest", () => {
     ])
       assert.ok(errorFor({ patches }));
     assert.ok(errorFor({ champion_id: -1 }));
-    assert.ok(errorFor({ purpose: "too short" }));
+    assert.ok(errorFor({ purpose: " " }));
+    assert.equal(errorFor({ purpose: "Just curious" }), null);
     assert.ok(errorFor({ kind: "everything" }));
   });
 

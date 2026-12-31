@@ -71,7 +71,7 @@ and deny links in any digest email already sent.
 The portal needs these once, in this order. Until they are done the page's
 sign-in fails, so do them before the website deploys with `/data/` in it.
 
-1. Apply `migrations/20261231150000_data_portal.sql`.
+1. Apply the two `data_portal` migrations.
 2. On GitHub, create an OAuth app (Settings → Developer settings → OAuth Apps).
    Homepage `https://mayhemstats.com`, callback
    `https://lmzenzxbhotszvwsnhlm.supabase.co/auth/v1/callback`.

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ARAM Mayhem Data Downloads - MayhemStats</title>
+    <meta
+      name="description"
+      content="Download ARAM Mayhem champion, augment and item totals as JSON, one file per patch. Free for non-commercial use, no account needed."
+    />
+    <meta name="referrer" content="strict-origin" />
+    <link rel="canonical" href="https://mayhemstats.com/data/downloads/" />
+    <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/fonts/inter.css" />
+    <link rel="icon" type="image/png" href="/icon.png" />
+    <link rel="stylesheet" href="/page.css" />
+    <link rel="stylesheet" href="/data/portal.css" />
+  </head>
+  <body>
+    <!-- The site's header, as website/src/App.tsx draws it -->
+    <header class="site">
+      <div class="wrap">
+        <a class="logo" href="/">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5" />
+            <line x1="13" x2="19" y1="19" y2="13" />
+            <line x1="16" x2="20" y1="16" y2="20" />
+            <line x1="19" x2="21" y1="21" y2="19" />
+            <polyline points="14.5 6.5 18 3 21 3 21 6 17.5 10" />
+            <line x1="5" x2="9" y1="14" y2="18" />
+            <line x1="7" x2="4" y1="17" y2="20" />
+            <line x1="3" x2="5" y1="19" y2="21" />
+          </svg>
+          <span>MAYHEM<b>STATS</b></span>
+        </a>
+        <nav aria-label="Site">
+          <a href="/">Champions</a>
+          <a href="/?tab=augments">Augments</a>
+          <a href="/?tab=compare">Compare</a>
+          <a href="/community/">Community</a>
+          <a href="/data/" aria-current="page">API</a>
+        </nav>
+        <a class="button gold download" href="/download/">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <path d="M12 3v12" />
+            <path d="m7 10 5 5 5-5" />
+            <path d="M4 21h16" />
+          </svg>
+          <span class="wide">Download app</span>
+          <span class="narrow">App</span>
+        </a>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="title">
+        <h1>Downloads</h1>
+        <span>ARAM Mayhem · updated daily</span>
+      </div>
+      <nav class="tabs" aria-label="Data">
+        <a href="/data/">Access</a>
+        <a href="/data/downloads/" aria-current="page">Downloads</a>
+        <a href="/data/api/">API guide</a>
+      </nav>
+      <p>
+        Totals for the newest patches, one JSON file each. No account needed. They're free for
+        non-commercial use with credit to MayhemStats: see the
+        <a href="/data/terms/">data terms</a>.
+      </p>
+
+      <h2 id="files">Files</h2>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Patch</th>
+              <th>Matches</th>
+              <th>Size</th>
+              <th><span class="unseen">Download</span></th>
+            </tr>
+          </thead>
+          <tbody id="downloads">
+            <tr>
+              <td colspan="4">Loading…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <noscript
+        ><p>
+          The list needs JavaScript. It's also at
+          <a href="/data/files/index.json">/data/files/index.json</a>.
+        </p></noscript
+      >
+
+      <h2 id="inside">What's in a file</h2>
+      <p>Every file has these three lists, plus the patch and how many matches it covers.</p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>List</th>
+              <th>One row for</th>
+              <th>Numbers</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>champions</code></td>
+              <td>Each champion</td>
+              <td>
+                <code>games</code>, <code>wins</code>, <code>kills</code>, <code>deaths</code>,
+                <code>assists</code>, <code>damage</code>, <code>damage_taken</code>,
+                <code>heal</code>, <code>gold</code>, <code>pentas</code>
+              </td>
+            </tr>
+            <tr>
+              <td><code>champion_augments</code></td>
+              <td>Each augment on each champion</td>
+              <td>
+                <code>picks</code>, <code>wins</code>, <code>kills</code>, <code>deaths</code>,
+                <code>assists</code>, <code>damage</code>
+              </td>
+            </tr>
+            <tr>
+              <td><code>champion_items</code></td>
+              <td>Each item a champion finished games with</td>
+              <td><code>picks</code>, <code>wins</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        The numbers are totals, not averages. For a win rate, divide <code>wins</code> by
+        <code>games</code> or <code>picks</code>. Nothing is left out for having few games, so be
+        careful with small samples.
+      </p>
+      <p>
+        Champions, augments and items are listed by number. The
+        <a href="/data/api/#columns">API guide</a> says where to look up their names.
+      </p>
+
+      <h2 id="more">Need more?</h2>
+      <p>
+        Older patches, matchups and augments across all champions are in the API. You can
+        <a href="/data/">ask for a free key</a>, or for data that isn't there.
+      </p>
+
+      <footer>
+        <nav aria-label="More">
+          <a href="/guide/">ARAM Mayhem guide</a>
+          <a href="/about/">About &amp; methodology</a>
+          <a href="/community/">Community Impact</a>
+          <a href="/data/">Data &amp; API</a>
+          <a href="/data/terms/">Data terms</a>
+          <a href="/privacy/">Privacy</a>
+          <a href="/download/">Download MayhemStats Tracker</a>
+          <a href="https://github.com/MyNamesEMurray/MayhemStatsTracker">GitHub</a>
+        </nav>
+        <p>
+          MayhemStats isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot
+          Games or anyone officially involved in producing or managing League of Legends. League of
+          Legends and Riot Games are trademarks or registered trademarks of Riot Games, Inc.
+        </p>
+      </footer>
+    </main>
+    <script type="module" src="/data/downloads/downloads.js"></script>
+  </body>
+</html>

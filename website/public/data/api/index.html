@@ -56,7 +56,8 @@
         <span>ARAM Mayhem · 5 endpoints of totals, as JSON</span>
       </div>
       <nav class="tabs" aria-label="Data">
-        <a href="/data/">Downloads and access</a>
+        <a href="/data/">Access</a>
+        <a href="/data/downloads/">Downloads</a>
         <a href="/data/api/" aria-current="page">API guide</a>
       </nav>
       <p>
@@ -81,7 +82,7 @@
       <p>
         This is a helper for learning the API, not a way to get the data. Pick what you're after,
         and it shows 5 sample rows and writes the code. You run that code yourself, with your own
-        key.
+        key. The numbers are <a href="#sums">added up over every game</a>, not averages.
       </p>
       <div id="builder" class="card"><p>Loading…</p></div>
       <noscript
@@ -183,14 +184,23 @@
       <h2 id="response">What comes back</h2>
       <pre><code>{
   "data": [
-    { "champion_id": 103, "games": 1520, "wins": 790 }
+    { "champion_id": 103, "games": 1520, "wins": 790, "damage": 45600000 }
   ],
   "next_offset": null
 }</code></pre>
+      <h3 id="sums">Every number is a sum</h3>
       <p>
-        Values are totals, not averages or rates. For a win rate, divide <code>wins</code> by
-        <code>games</code> or <code>picks</code>. For average damage, divide <code>damage</code> the
-        same way.
+        We add up every game, so the numbers look huge. The row above isn't one game with 45,600,000
+        damage. It's the damage from all 1,520 games added together. Divide to get the numbers
+        you're used to seeing:
+      </p>
+      <ul>
+        <li>Average damage a game: 45,600,000 ÷ 1,520 games = <strong>30,000</strong></li>
+        <li>Win rate: 790 wins ÷ 1,520 games = <strong>52%</strong></li>
+      </ul>
+      <p>
+        Kills, deaths, assists, healing and gold work the same way. If a row has
+        <code>picks</code> instead of <code>games</code>, divide by that.
       </p>
       <div class="scroll">
         <table>
@@ -247,6 +257,24 @@
         for augments.
       </p>
 
+      <h2 id="combine">Putting calls together</h2>
+      <p>
+        Each call answers one question, so a project often needs two or three. Match their rows up
+        by ID. To build a page for one champion on patch 26.24:
+      </p>
+      <ol>
+        <li>Its overall numbers: <code>/totals/champions?patch=26.24&amp;champion_id=103</code></li>
+        <li>
+          Its augments: <code>/totals/champion-augments?patch=26.24&amp;champion_id=103</code>
+        </li>
+        <li>Its items: <code>/totals/champion-items?patch=26.24&amp;champion_id=103</code></li>
+      </ol>
+      <p>
+        Leave out <code>champion_id</code> to get every champion at once. Totals can't tell you how
+        an augment and an item did <em>together</em>, because they're counted separately. You'd need
+        <a href="#matches">match records</a> for that.
+      </p>
+
       <h2 id="pages">Getting every row</h2>
       <p>
         A call returns up to 1,000 rows. If <code>next_offset</code> has a number, there may be
@@ -256,7 +284,7 @@
 
       <h2 id="matches">Match records</h2>
       <p>
-        These are for approved requests only. <a href="/data/">Ask for them on the data page</a>,
+        These are for approved requests only. <a href="/data/">Ask for them on the access page</a>,
         which shows the address to use once you're approved. They come 200 at a time: if
         <code>next_after</code> has a value, call again with <code>?after=</code> set to it.
       </p>

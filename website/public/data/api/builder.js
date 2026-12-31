@@ -337,6 +337,13 @@ async function start(root) {
     el("h3", { className: "step", textContent: "3. See what comes back" }),
     status,
     preview,
+    el(
+      "p",
+      {},
+      "Champion names are only shown here to help. The API sends just the numbers: see ",
+      el("a", { href: "#names", textContent: "turning IDs into names" }),
+      ".",
+    ),
     group("4. Copy the code to run yourself", languages),
     el("pre", {}, code),
     copy,

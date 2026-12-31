@@ -246,15 +246,62 @@
           </tbody>
         </table>
       </div>
+
+      <h2 id="names">Turning IDs into names</h2>
       <p>
-        To turn IDs into names, use Riot's
-        <a href="https://developer.riotgames.com/docs/lol#data-dragon_champions">Data Dragon</a>
-        for champions (match on <code>key</code>) and items, and
-        <a
-          href="https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/cherry-augments.json"
-          >CommunityDragon</a
-        >
-        for augments.
+        The API sends numbers, not names: champion <code>103</code> is Ahri, and augment
+        <code>1025</code> is Dive Bomber. The names are in these public lists, which are free and
+        don't need a key. They aren't ours. Download each one once, then look your IDs up in it.
+      </p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>For</th>
+              <th>List</th>
+              <th>Find your ID in</th>
+              <th>The name is in</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Augments</td>
+              <td>
+                <a
+                  href="https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/cherry-augments.json"
+                  >CommunityDragon augments</a
+                >
+              </td>
+              <td><code>id</code></td>
+              <td><code>nameTRA</code></td>
+            </tr>
+            <tr>
+              <td>Champions and opponents</td>
+              <td>
+                <a href="https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/champion.json"
+                  >Riot's champions</a
+                >
+              </td>
+              <td><code>key</code>, not <code>id</code></td>
+              <td><code>name</code></td>
+            </tr>
+            <tr>
+              <td>Items</td>
+              <td>
+                <a href="https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/item.json"
+                  >Riot's items</a
+                >
+              </td>
+              <td>The label on each entry</td>
+              <td><code>name</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Riot's two addresses have a version in them, <code>16.24.1</code>. After a new patch, swap
+        in the first one from
+        <a href="https://ddragon.leagueoflegends.com/api/versions.json">Riot's version list</a>.
       </p>
 
       <h2 id="combine">Putting calls together</h2>

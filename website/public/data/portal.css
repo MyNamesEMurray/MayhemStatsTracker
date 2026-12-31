@@ -403,8 +403,7 @@ button:disabled {
 }
 
 label,
-legend,
-.step {
+legend {
   display: block;
   margin-bottom: 0.35rem;
   padding: 0;
@@ -415,7 +414,15 @@ legend,
   text-transform: uppercase;
 }
 .step {
-  margin-top: 1rem;
+  margin: 1.5rem 0 0.875rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-lol-border);
+  font-size: 16px;
+}
+#builder > :first-child .step {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
 label.check {
   display: inline-flex;
@@ -537,19 +544,10 @@ dialog::backdrop {
   gap: 0 1rem;
   margin-top: 1rem;
 }
-th[draggable] {
-  cursor: grab;
+#builder th {
   letter-spacing: 0;
   text-transform: none;
   white-space: nowrap;
-}
-.arrows {
-  display: block;
-}
-.arrows button {
-  min-width: 1.75rem;
-  margin: 0.25rem 0.25rem 0 0;
-  padding: 0;
 }
 #builder td {
   white-space: nowrap;

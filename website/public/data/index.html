@@ -6,7 +6,7 @@
     <title>ARAM Mayhem Data and API - MayhemStats</title>
     <meta
       name="description"
-      content="Download ARAM Mayhem champion, augment and item totals, or ask for a free API key or de-identified match records from MayhemStats."
+      content="Ask for a free MayhemStats API key, or for de-identified ARAM Mayhem match records, and see what you can use the data for."
     />
     <meta name="referrer" content="strict-origin" />
     <link rel="canonical" href="https://mayhemstats.com/data/" />
@@ -54,56 +54,49 @@
     <main class="wrap">
       <div class="title">
         <h1>Data &amp; API</h1>
-        <span>ARAM Mayhem · downloads updated daily</span>
+        <span>ARAM Mayhem · free for non-commercial use</span>
       </div>
       <nav class="tabs" aria-label="Data">
-        <a href="/data/" aria-current="page">Downloads and access</a>
+        <a href="/data/" aria-current="page">Access</a>
+        <a href="/data/downloads/">Downloads</a>
         <a href="/data/api/">API guide</a>
       </nav>
       <p>
-        Everything here is free for non-commercial use, with credit to MayhemStats. Paid tools and
-        services can't use it. Monetized videos and articles can. The
-        <a href="/data/terms/">data terms</a> have the details.
+        Just want the champion, augment and item totals? They're in
+        <a href="/data/downloads/">Downloads</a>, with no account needed. For anything more, start
+        here.
       </p>
 
-      <h2>Download totals</h2>
-      <p>
-        Wins, games and combat totals for each champion, augment and item, one JSON file per patch.
-        Updated daily. No account needed.
-      </p>
-      <div class="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Patch</th>
-              <th>Matches</th>
-              <th>Size</th>
-              <th><span class="unseen">Download</span></th>
-            </tr>
-          </thead>
-          <tbody id="downloads">
-            <tr>
-              <td colspan="4">Loading…</td>
-            </tr>
-          </tbody>
-        </table>
+      <h2 id="terms">The terms, in short</h2>
+      <div class="card">
+        <ul>
+          <li>
+            <strong>Non-commercial use only.</strong> Paid tools and services can't use the data.
+            Monetized videos, streams and articles can.
+          </li>
+          <li><strong>Credit us.</strong> Say "Data: MayhemStats" with a link.</li>
+          <li><strong>Show results, not raw data.</strong> Don't republish the files.</li>
+          <li><strong>Keep it anonymous.</strong> Don't try to identify players or matches.</li>
+        </ul>
+        <p><a href="/data/terms/">Read the full terms</a></p>
       </div>
 
-      <h2 id="which">Which one do you need?</h2>
+      <h2 id="account-heading">Get access</h2>
+      <ol>
+        <li>Sign in with GitHub. That makes your account.</li>
+        <li>Agree to the terms.</li>
+        <li>Ask for an API key, or for other data.</li>
+        <li>Check your email. You'll usually hear back within 24 hours.</li>
+      </ol>
+      <p id="message" role="status" aria-live="polite" hidden></p>
+      <div id="account"><p>Loading…</p></div>
+      <noscript><p>Signing in needs JavaScript. The downloads don't.</p></noscript>
+
+      <h2 id="which">What you can ask for</h2>
       <div class="options">
         <div class="card">
-          <h3>Downloads</h3>
-          <p><strong>Free for anyone.</strong> No account.</p>
-          <ul>
-            <li>Each champion</li>
-            <li>Each augment on each champion</li>
-            <li>Each item on each champion</li>
-            <li>The newest 5 patches, as files</li>
-          </ul>
-        </div>
-        <div class="card">
           <h3>API key</h3>
-          <p><strong>Quick request.</strong> Any reason will do.</p>
+          <p><strong>Quick request.</strong> For apps, sites and scripts.</p>
           <ul>
             <li>Everything in the downloads</li>
             <li>Augments across all champions</li>
@@ -121,21 +114,7 @@
           </ul>
         </div>
       </div>
-      <p>
-        Wins, games or picks come with all of the totals. Champions and augments also have kills,
-        deaths, assists and damage. We don't have player names, ranks or shielding, so nobody can
-        get those.
-      </p>
-
-      <h2 id="account-heading">API access and match records</h2>
-      <p id="message" role="status" aria-live="polite" hidden></p>
-      <div id="account"><p>Loading…</p></div>
-      <noscript
-        ><p>
-          Signing in needs JavaScript. The downloads above are also at
-          <a href="/data/files/index.json">/data/files/index.json</a>.
-        </p></noscript
-      >
+      <p>We don't have player names, ranks or shielding, so nobody can get those.</p>
 
       <h2 id="contributor-id">Your API key isn't your contributor ID</h2>
       <p>
@@ -143,12 +122,6 @@
         contributor ID made on your computer. The two are completely separate. We never link an API
         account to a contributor ID, and you don't need one to have the other. Contributor IDs are
         never in the downloads, the API or match records.
-      </p>
-
-      <h2 id="api">Using the API</h2>
-      <p>
-        The <a href="/data/api/">API guide</a> explains every endpoint, and has a helper that shows
-        sample rows and writes the call for you to run with your key.
       </p>
 
       <footer>

@@ -7,7 +7,8 @@
 const SUPABASE_URL = "https://lmzenzxbhotszvwsnhlm.supabase.co";
 const ANON_KEY =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxtemVuenhiaG90c3p2d3NuaGxtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYyMjU0NDcsImV4cCI6MjEwMTgwMTQ0N30.7FoFD7LFaV5Yin4OnjYjECAYZPa2I9xc6oQa4xPAKpA";
-const API = `${SUPABASE_URL}/functions/v1/data-api`;
+// The address people copy. The project's vanity subdomain, so keep it switched on.
+const API = "https://mayhemstats.supabase.co/functions/v1/data-api";
 const PREVIEW_ROWS = 5;
 const PAGE = 1000;
 
@@ -176,48 +177,13 @@ async function start(root) {
     if (focused >= 0) box.children[focused]?.focus();
   }
 
-  function move(from, to) {
-    if (to < 0 || to >= state.columns.length) return;
-    state.columns.splice(to, 0, ...state.columns.splice(from, 1));
-    draw();
-  }
-
   function showCode() {
     const url = callUrl(state);
     code.textContent = codeFor(state.language, url, total > PAGE);
   }
 
   function showRows(rows) {
-    const head = el(
-      "tr",
-      {},
-      ...state.columns.map((column, i) => {
-        const left = el("button", { type: "button", textContent: "←", disabled: i === 0 });
-        const right = el("button", {
-          type: "button",
-          textContent: "→",
-          disabled: i === state.columns.length - 1,
-        });
-        left.setAttribute("aria-label", `Move ${column} left`);
-        right.setAttribute("aria-label", `Move ${column} right`);
-        left.addEventListener("click", () => move(i, i - 1));
-        right.addEventListener("click", () => move(i, i + 1));
-        const cell = el(
-          "th",
-          { draggable: true, title: "Drag to reorder" },
-          el("span", { textContent: column }),
-          el("span", { className: "arrows" }, left, right),
-        );
-        cell.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", String(i)));
-        cell.addEventListener("dragover", (e) => e.preventDefault());
-        cell.addEventListener("drop", (e) => {
-          e.preventDefault();
-          const from = Number.parseInt(e.dataTransfer.getData("text/plain"), 10);
-          if (from >= 0 && from < state.columns.length) move(from, i);
-        });
-        return cell;
-      }),
-    );
+    const head = el("tr", {}, ...state.columns.map((column) => el("th", { textContent: column })));
     const names = (column, value) =>
       column === "champion_id" || column === "opponent_id" ? files.champions[value] : null;
     preview.replaceChildren(
@@ -299,9 +265,10 @@ async function start(root) {
       columnsOf(state.table).map((c) => [c, c]),
       (column) => state.columns.includes(column),
       (column) => {
-        const at = state.columns.indexOf(column);
-        if (at < 0) state.columns.push(column);
-        else if (state.columns.length > 1) state.columns.splice(at, 1);
+        const next = columnsOf(state.table).filter(
+          (c) => state.columns.includes(c) !== (c === column),
+        );
+        if (next.length) state.columns = next;
         draw();
       },
     );
@@ -357,7 +324,7 @@ async function start(root) {
   const group = (label, box) => {
     box.setAttribute("role", "group");
     box.setAttribute("aria-label", label);
-    return el("div", {}, el("p", { className: "step", textContent: label }), box);
+    return el("div", {}, el("h3", { className: "step", textContent: label }), box);
   };
   root.replaceChildren(
     group("1. What do you want?", tables),
@@ -367,10 +334,17 @@ async function start(root) {
       el("div", {}, el("label", { htmlFor: "patch", textContent: "Patch" }), patch),
       championField,
     ),
-    group("2. Tap the columns you want", chips),
-    el("p", { className: "step", textContent: "3. See what comes back" }),
+    group("2. Choose your columns", chips),
+    el("h3", { className: "step", textContent: "3. See what comes back" }),
     status,
     preview,
+    el(
+      "p",
+      {},
+      "Champion names are only shown here to help. The API sends just the numbers: see ",
+      el("a", { href: "#names", textContent: "turning IDs into names" }),
+      ".",
+    ),
     group("4. Copy the code to run yourself", languages),
     el("pre", {}, code),
     copy,

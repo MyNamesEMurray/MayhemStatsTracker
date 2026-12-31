@@ -6,9 +6,9 @@
 // token here. The maintainer is whoever's GitHub id is in admin_config under
 // data_admin_github_id; there is no separate review link to leak or expire.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { decisionEmail, requestEmail, type GitHubProfile, type GitHubRepo } from "./email.ts";
 import { githubIdentity, parseRequest, TERMS_VERSION, UUID_RE } from "./validate.ts";
 
-const PORTAL = "https://mayhemstats.com/data/";
 const MAX_REQUESTS_PER_DAY = 5;
 
 const CORS = {
@@ -27,23 +27,13 @@ function json(body: unknown, status = 200): Response {
 const hex = (bytes: Uint8Array) =>
   Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 
-const esc = (s: unknown) =>
-  String(s)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-
-const wants = (request: any) =>
-  request.kind === "key"
-    ? "an API key"
-    : request.kind === "matches"
-      ? `${request.record_count} matches from ${request.patches.join(", ")} for ${request.project_name}`
-      : `other data for ${request.project_name}`;
-
 // To the maintainer when `to` is null. A failure is logged and swallowed: what
 // the email is about is already saved, and shows on the portal either way.
-async function sendEmail(supabase: any, to: string | null, subject: string, html: string) {
+async function sendEmail(
+  supabase: any,
+  to: string | null,
+  { subject, html }: { subject: string; html: string },
+) {
   try {
     const cfg = await supabase
       .from("admin_config")
@@ -83,22 +73,34 @@ async function emailDecision(supabase: any, id: string) {
   if (!request) return;
   const { data } = await supabase.auth.admin.getUserById(request.user_id);
   if (!data?.user?.email) return;
-  const [subject, line] = {
-    approved: ["Your request was approved", `You asked for ${wants(request)}, and it's approved.`],
-    denied: [
-      "About your request",
-      `You asked for ${wants(request)}. We can't share that this time.`,
-    ],
-    revoked: ["Your access has ended", `Your access to ${wants(request)} has ended.`],
-  }[request.status as "approved" | "denied" | "revoked"];
-  await sendEmail(
-    supabase,
-    data.user.email,
-    `MayhemStats: ${subject}`,
-    `<p>${esc(line)}</p>
-      ${request.note ? `<p style="white-space:pre-wrap">${esc(request.note)}</p>` : ""}
-      <p><a href="${PORTAL}">Open the data portal</a></p>`,
-  );
+  await sendEmail(supabase, data.user.email, decisionEmail(request));
+}
+
+// What GitHub shows anyone about an account, looked up by id so that a renamed
+// account is still the right one. GitHub limits calls without a login by IP
+// address, which edge functions share, so coming back empty is normal and the
+// email says so.
+async function githubProfile(
+  id: string,
+): Promise<{ profile: GitHubProfile | null; repos: GitHubRepo[] }> {
+  const get = async (path: string) => {
+    const res = await fetch(`https://api.github.com/${path}`, {
+      headers: { Accept: "application/vnd.github+json", "User-Agent": "MayhemStats" },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  };
+  try {
+    const profile = await get(`user/${id}`);
+    const repos = await get(
+      `users/${encodeURIComponent(profile.login)}/repos?sort=pushed&per_page=3`,
+    ).catch(() => []);
+    return { profile, repos };
+  } catch (err) {
+    console.error("github profile", err);
+    return { profile: null, repos: [] };
+  }
 }
 
 Deno.serve(async (req: Request) => {
@@ -263,13 +265,18 @@ Deno.serve(async (req: Request) => {
       return json({ error: "You already have a request waiting for review." }, 409);
     }
     if (ins.error) return failed("request", ins.error);
+    const [found, past] = await Promise.all([
+      githubProfile(github.id),
+      supabase
+        .from("data_requests")
+        .select("status")
+        .eq("user_id", userId)
+        .neq("status", "pending"),
+    ]);
     await sendEmail(
       supabase,
       null,
-      `MayhemStats: data request from ${github.login}`,
-      `<p><strong>${esc(github.login)}</strong> asked for ${esc(wants(parsed.request))}.</p>
-        <p style="white-space:pre-wrap">${esc(parsed.request.purpose)}</p>
-        <p><a href="${PORTAL}#review">Review it on the data portal</a></p>`,
+      requestEmail({ github, ...found, request: parsed.request, past: past.data ?? [] }),
     );
     return json({ ok: true });
   }

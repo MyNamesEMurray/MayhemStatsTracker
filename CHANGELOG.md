@@ -30,7 +30,7 @@ on Riot's end is news to everyone, so leave those unmarked.
 ## v2.14.24 - 2026-12-31
 
 - The Matches page no longer keeps rereading your match history in the background while it's open, so it uses far less CPU.
-- Match history loads faster when you have thousands of games.
+- Match history loads faster when you have thousands of games, most of all when you sort by score, KDA, kills or oldest first.
 - Exported backup files are smaller.
 
 ## v2.14.23 - 2026-11-30

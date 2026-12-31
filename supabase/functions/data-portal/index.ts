@@ -33,7 +33,7 @@ async function sendEmail(
   supabase: any,
   to: string | null,
   { subject, html }: { subject: string; html: string },
-) {
+): Promise<boolean> {
   try {
     const cfg = await supabase
       .from("admin_config")
@@ -41,7 +41,7 @@ async function sendEmail(
       .in("key", ["notify_email", "digest_from", "resend_api_key", "data_reply_to"]);
     const conf = new Map<string, string>((cfg.data ?? []).map((r: any) => [r.key, r.value]));
     const recipient = to ?? conf.get("notify_email");
-    if (!conf.get("resend_api_key") || !recipient) return;
+    if (!conf.get("resend_api_key") || !recipient) return false;
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
@@ -58,8 +58,10 @@ async function sendEmail(
       }),
     });
     if (!res.ok) console.error(`email: resend error ${res.status}`);
+    return res.ok;
   } catch (err) {
     console.error("email failed", err);
+    return false;
   }
 }
 
@@ -103,6 +105,47 @@ async function githubProfile(
   }
 }
 
+// One email per person whose hour is up. A request is marked only once its
+// email is away, so a failure is tried again on the next run.
+async function sendDigests(supabase: any): Promise<number> {
+  const due = await supabase.rpc("data_digest_due");
+  if (due.error) throw due.error;
+  let sent = 0;
+  for (const userId of new Set<string>(due.data.map((r: any) => r.user_id))) {
+    const requests = due.data.filter((r: any) => r.user_id === userId);
+    const [account, past] = await Promise.all([
+      supabase
+        .from("data_accounts")
+        .select("github_id, github_login")
+        .eq("user_id", userId)
+        .single(),
+      supabase
+        .from("data_requests")
+        .select("status")
+        .eq("user_id", userId)
+        .neq("status", "pending"),
+    ]);
+    if (account.error) {
+      console.error("digest account", account.error);
+      continue;
+    }
+    const github = { id: account.data.github_id, login: account.data.github_login };
+    const found = await githubProfile(github.id);
+    const email = requestEmail({ github, ...found, requests, past: past.data ?? [] });
+    if (!(await sendEmail(supabase, null, email))) continue;
+    const upd = await supabase
+      .from("data_requests")
+      .update({ notified_at: new Date().toISOString() })
+      .in(
+        "id",
+        requests.map((r: any) => r.id),
+      );
+    if (upd.error) console.error("digest mark", upd.error);
+    sent++;
+  }
+  return sent;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
@@ -123,6 +166,23 @@ Deno.serve(async (req: Request) => {
     console.error(what, error);
     return json({ error: "Something went wrong. Try again in a minute." }, 500);
   };
+
+  // From cron, by way of invoke_data_digest()
+  if (body?.action === "send_digests") {
+    const cron = await supabase
+      .from("admin_config")
+      .select("value")
+      .eq("key", "cron_secret")
+      .maybeSingle();
+    if (!cron.data?.value || body.cronSecret !== cron.data.value) {
+      return json({ error: "Not allowed." }, 403);
+    }
+    try {
+      return json({ sent: await sendDigests(supabase) });
+    } catch (err) {
+      return failed("digest", err);
+    }
+  }
 
   const token = req.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1] ?? "";
   const auth = await supabase.auth.getUser(token);
@@ -265,19 +325,7 @@ Deno.serve(async (req: Request) => {
       return json({ error: "You already have a request waiting for review." }, 409);
     }
     if (ins.error) return failed("request", ins.error);
-    const [found, past] = await Promise.all([
-      githubProfile(github.id),
-      supabase
-        .from("data_requests")
-        .select("status")
-        .eq("user_id", userId)
-        .neq("status", "pending"),
-    ]);
-    await sendEmail(
-      supabase,
-      null,
-      requestEmail({ github, ...found, request: parsed.request, past: past.data ?? [] }),
-    );
+    // The maintainer hears about it from sendDigests()
     return json({ ok: true });
   }
 

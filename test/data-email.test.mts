@@ -29,7 +29,13 @@ const key = {
   champion_id: null,
   record_count: null,
 };
-const base = { github: { id: "42", login: "octocat" }, profile, repos: [], request: key, past: [] };
+const base = {
+  github: { id: "42", login: "octocat" },
+  profile,
+  repos: [],
+  requests: [key],
+  past: [],
+};
 
 describe("requestEmail", () => {
   it("escapes everything a stranger can write", () => {
@@ -46,7 +52,7 @@ describe("requestEmail", () => {
         avatar_url: bad,
       },
       repos: [{ name: bad, description: bad, language: bad, stargazers_count: 1 }],
-      request: { ...key, kind: "custom", purpose: bad, project_name: bad, project_url: bad },
+      requests: [{ ...key, kind: "custom", purpose: bad, project_name: bad, project_url: bad }],
       past: [],
     });
     assert.ok(!html.includes("<img src=x"));
@@ -55,15 +61,30 @@ describe("requestEmail", () => {
 
   it("still sends what it knows when GitHub doesn't answer", () => {
     const { subject, html } = requestEmail({ ...base, profile: null });
-    assert.equal(subject, "MayhemStats: octocat asked for an API key");
+    assert.equal(subject, "octocat requested: API KEY");
     assert.match(html, /Just curious/);
     assert.match(html, /didn't send the rest/);
+  });
+
+  it("puts everything one person asked for in one email", () => {
+    const matches = { ...key, kind: "matches", record_count: 500, patches: ["26.24"] };
+    const { subject, html } = requestEmail({
+      ...base,
+      requests: [key, { ...matches, purpose: "For a study" }],
+    });
+    assert.equal(subject, "octocat requested: API KEY + MATCH RECORDS");
+    assert.match(html, /Just curious[\s\S]*For a study/);
+    assert.match(html, /Review all 2 requests/);
+  });
+
+  it("writes dates month first", () => {
+    assert.match(requestEmail(base).html, /01-01-2015 \(/);
   });
 
   it("sums up what they asked for before", () => {
     const past = [{ status: "approved" }, { status: "denied" }, { status: "denied" }];
     assert.match(requestEmail({ ...base, past }).html, /1 approved, 2 denied/);
-    assert.match(requestEmail(base).html, /first request/);
+    assert.match(requestEmail(base).html, /Nothing before this/);
   });
 });
 

@@ -53,6 +53,9 @@ export const wants = (request: any) =>
 const plural = (n: number, word: string) =>
   `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
 
+// 2026-12-31T... to 12-31-2026, for the maintainer's emails
+const usDate = (iso: string) => iso.replace(/^(\d{4})-(\d\d-\d\d).*$/s, "$2-$1");
+
 function age(created: string, now: number): string {
   const days = Math.max(0, Math.floor((now - Date.parse(created)) / DAY));
   if (days < 60) return plural(days, "day");
@@ -104,13 +107,14 @@ const rows = (pairs: [string, string | null | undefined][]) =>
 const button = (href: string, label: string) =>
   `<a href="${esc(href)}" style="display:inline-block;background:#c89b3c;color:#0b0e14;text-decoration:none;font-size:15px;font-weight:700;padding:12px 24px;border-radius:8px;margin:4px 0 6px">${esc(label)}</a>`;
 
+// `title` is HTML already
 const frame = (title: string, body: string, footer: string) => `
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#0b0e14">
   <tr><td align="center" style="padding:24px 14px">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;text-align:left">
       <tr><td>
         <div style="font-size:15px;font-weight:800;letter-spacing:.03em;color:#e8ecf4;margin:0 0 18px">MAYHEM<span style="color:#c89b3c">STATS</span></div>
-        <div style="font-size:22px;font-weight:700;line-height:1.3;color:#e8ecf4;margin:0 0 16px">${esc(title)}</div>
+        <div style="font-size:22px;font-weight:700;line-height:1.3;color:#e8ecf4;margin:0 0 16px">${title}</div>
         ${body}
         <div style="${MUTED};font-size:12px;margin:16px 0 0">${footer}</div>
       </td></tr>
@@ -142,7 +146,7 @@ function profilePanel(github: { id: string; login: string }, profile: GitHubProf
     </tr></table>
     ${profile.bio ? `<div style="${TEXT};font-size:14px;margin:0 0 10px">${esc(profile.bio)}</div>` : ""}
     ${rows([
-      ["Joined", `${profile.created_at.slice(0, 10)} (${age(profile.created_at, Date.now())} ago)`],
+      ["Joined", `${usDate(profile.created_at)} (${age(profile.created_at, Date.now())} ago)`],
       ["Public repos", profile.public_repos.toLocaleString("en-US")],
       ["Followers", profile.followers.toLocaleString("en-US")],
       ["Company", profile.company],
@@ -154,17 +158,39 @@ function profilePanel(github: { id: string; login: string }, profile: GitHubProf
   );
 }
 
+const LABELS: Record<string, string> = {
+  key: "API key",
+  matches: "Match records",
+  custom: "Other data",
+};
+
+function requestPanel(request: any) {
+  const details =
+    request.kind === "key"
+      ? ""
+      : `<div style="height:10px"></div>${rows([
+          ["Project", request.project_name],
+          ["Link", request.project_url],
+          ["Use", USES[request.use_type]],
+          ["Matches", request.record_count?.toLocaleString("en-US")],
+          ["Patches", request.patches.join(", ")],
+          ["Champion ID", request.champion_id && String(request.champion_id)],
+        ])}`;
+  return panel(LABELS[request.kind], `${quote(request.purpose)}${details}`);
+}
+
+// Everything one person asked for within an hour of their first request
 export function requestEmail({
   github,
   profile,
   repos,
-  request,
+  requests,
   past,
 }: {
   github: { id: string; login: string };
   profile: GitHubProfile | null;
   repos: GitHubRepo[];
-  request: any;
+  requests: any[];
   past: { status: string }[];
 }): { subject: string; html: string } {
   const checks = profile ? thingsToCheck(profile) : [];
@@ -173,27 +199,8 @@ export function requestEmail({
     .filter((status) => count(status) > 0)
     .map((status) => `${count(status)} ${status}`)
     .join(", ");
-  const what =
-    request.kind === "key"
-      ? "an API key"
-      : request.kind === "matches"
-        ? "match records"
-        : "other data";
+  const kinds = [...new Set(requests.map((r) => LABELS[r.kind].toUpperCase()))];
 
-  const details =
-    request.kind === "key"
-      ? ""
-      : panel(
-          "The request",
-          rows([
-            ["Project", request.project_name],
-            ["Link", request.project_url],
-            ["Use", USES[request.use_type]],
-            ["Matches", request.record_count?.toLocaleString("en-US")],
-            ["Patches", request.patches.join(", ")],
-            ["Champion ID", request.champion_id && String(request.champion_id)],
-          ]),
-        );
   const repoList = repos.length
     ? panel(
         "Recently updated repos",
@@ -215,17 +222,18 @@ export function requestEmail({
     : "";
 
   return {
-    subject: `MayhemStats: ${github.login} asked for ${what}`,
+    subject: `${github.login} requested: ${kinds.join(" + ")}`,
     html: frame(
-      `${github.login} asked for ${what}`,
-      `${panel(request.kind === "key" ? "Why they want it" : "What they want, and why", quote(request.purpose))}
-      ${details}
+      `<span style="font-size:16px;font-weight:600;color:#94a0b8">${esc(github.login)} requested:</span><br />
+      <span style="color:#c89b3c">${kinds.map(esc).join("<br />")}</span>`,
+      `${requests.map(requestPanel).join("")}
+      ${button(`${PORTAL}#review`, requests.length === 1 ? "Review the request" : `Review all ${requests.length} requests`)}
+      <div style="height:14px"></div>
       ${warning}
       ${profilePanel(github, profile)}
       ${repoList}
-      ${panel("With you before", quote(history || "This is their first request."))}
-      ${button(`${PORTAL}#review`, "Review the request")}`,
-      "Nothing happens until you approve or deny it on the data portal. GitHub verified the username and ID. The rest of the profile is whatever they wrote there.",
+      ${panel("With you before", quote(history || "Nothing before this."))}`,
+      "Nothing happens until you approve or deny on the data portal. GitHub verified the username and ID. The rest of the profile is whatever they wrote there.",
     ),
   };
 }
@@ -257,7 +265,7 @@ export function decisionEmail(request: any): { subject: string; html: string } {
   return {
     subject: `MayhemStats: ${decided.title}`,
     html: frame(
-      decided.title,
+      esc(decided.title),
       `<div style="${TEXT};margin:0 0 16px">${esc(decided.line)}</div>
       ${request.note ? panel("A note from MayhemStats", quote(request.note)) : ""}
       ${button(PORTAL, decided.action)}`,

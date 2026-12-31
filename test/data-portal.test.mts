@@ -76,6 +76,15 @@ describe("parseRequest", () => {
     assert.ok(errorFor({ kind: "everything" }));
   });
 
+  it("takes any reason for an API key, and only the reason", () => {
+    const parsed = parseRequest({ ...valid, kind: "key", purpose: " Just curious " });
+    assert.ok("request" in parsed);
+    assert.equal(parsed.request.purpose, "Just curious");
+    assert.equal(parsed.request.project_name, "API key");
+    assert.equal(parsed.request.record_count, null);
+    assert.ok(errorFor({ kind: "key", purpose: " " }));
+  });
+
   it("doesn't need match fields for anything else", () => {
     const parsed = parseRequest({ ...valid, kind: "custom", patches: [], record_count: null });
     assert.ok("request" in parsed && parsed.request.record_count === null);

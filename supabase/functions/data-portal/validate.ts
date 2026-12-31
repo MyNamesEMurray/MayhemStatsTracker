@@ -29,8 +29,8 @@ export function githubIdentity(user: any): GitHubIdentity | null {
 }
 
 export interface DataRequest {
-  kind: "matches" | "custom";
-  use_type: string;
+  kind: "key" | "matches" | "custom";
+  use_type: string | null;
   project_name: string;
   project_url: string | null;
   purpose: string;
@@ -43,6 +43,24 @@ const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
 export function parseRequest(body: any): { request: DataRequest } | { error: string } {
   const kind = body?.kind;
+  if (kind === "key") {
+    // Any reason will do. "Just curious" is a fine one.
+    const purpose = text(body?.purpose);
+    if (purpose.length < 2) return { error: "Say why you'd like a key. A few words is fine." };
+    if (purpose.length > 2000) return { error: "Keep your reason under 2,000 characters." };
+    return {
+      request: {
+        kind,
+        use_type: null,
+        project_name: "API key",
+        project_url: null,
+        purpose,
+        patches: [],
+        champion_id: null,
+        record_count: null,
+      },
+    };
+  }
   if (kind !== "matches" && kind !== "custom") return { error: "Choose what you need." };
   if (body?.use_type === "commercial") {
     return { error: "MayhemStats data can't be used in a paid product or service." };

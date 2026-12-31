@@ -171,7 +171,7 @@ function showSignIn() {
   $("account").replaceChildren(
     el("p", {
       textContent:
-        "Sign in to get a free API key for the totals, or to ask for de-identified match records. Each request for match records is reviewed by hand.",
+        "Sign in to ask for a free API key, or for data that isn't in the downloads. Every request is read by a person.",
     }),
     button("Sign in with GitHub", signIn, "main"),
     el(
@@ -208,7 +208,48 @@ function termsCard(me) {
   );
 }
 
+// Before a key request is approved
+function askForKeyCard(me) {
+  const waiting = me.requests.find((r) => r.kind === "key" && r.status === "pending");
+  if (waiting) {
+    return el(
+      "div",
+      { className: "card" },
+      el("h3", { textContent: "API key" }),
+      el("p", {
+        textContent: `Your request is waiting for review. Sent ${day(waiting.created_at)}. Check back here for the answer.`,
+      }),
+      cancelButton(waiting),
+    );
+  }
+  const last = me.requests.find((r) => r.kind === "key" && r.status !== "cancelled");
+  const reason = el("textarea", { id: "key_reason", maxLength: 2000, className: "short" });
+  reason.setAttribute("aria-describedby", "key_reason_hint");
+  return el(
+    "div",
+    { className: "card" },
+    el("h3", { textContent: "API key" }),
+    last ? el("p", { textContent: `Your last request: ${STATUS[last.status]}.` }) : null,
+    last?.note ? el("p", { className: "purpose", textContent: last.note }) : null,
+    field("Why do you want it?", reason),
+    el("p", {
+      id: "key_reason_hint",
+      textContent: "“Just curious” is a totally valid reason!",
+    }),
+    button(
+      "Request API key",
+      async () => {
+        await portal("request", { kind: "key", purpose: reason.value });
+        await render();
+        say("Request sent.");
+      },
+      "main",
+    ),
+  );
+}
+
 function keyCard(me) {
+  if (!me.access) return askForKeyCard(me);
   const shown = el("div");
   const make = async () => {
     if (me.key && !confirm("Your current key will stop working. Make a new one?")) return;
@@ -227,7 +268,7 @@ function keyCard(me) {
   const status = el("p", {
     textContent: me.key
       ? `Your key ends in ${me.key.key_hint}, made ${day(me.key.created_at)}. You've made ${me.calls_today.toLocaleString()} of 2,000 requests in the last 24 hours.`
-      : "You don't have a key yet.",
+      : "You're approved. Create your key to start.",
   });
   const create = button(me.key ? "Replace key" : "Create key", make, me.key ? "" : "main");
   return el(
@@ -313,12 +354,13 @@ function requestForm() {
   const form = el(
     "form",
     { className: "card" },
-    el("h3", { textContent: "Request data" }),
+    el("h3", { textContent: "Ask for other data" }),
+    el("p", { textContent: "For anything the downloads and API totals don't cover." }),
     field("What do you need?", kind),
     field("Project name", name),
     field("Project link, if you have one", url),
     field("What is it for?", use),
-    field("Tell us what you're making and why you need this data", purpose),
+    field("What data do you want, and why?", purpose),
     matchFields,
     send,
   );
@@ -348,7 +390,14 @@ function requestForm() {
   return form;
 }
 
+const cancelButton = (r) =>
+  button("Cancel request", async () => {
+    await portal("cancel_request", { id: r.id });
+    await render();
+  });
+
 function wants(r) {
+  if (r.kind === "key") return "API key";
   if (r.kind !== "matches") return "Something else";
   const champion = r.champion_id ? ` with ${files.champions[r.champion_id] ?? r.champion_id}` : "";
   return `${r.record_count.toLocaleString()} matches${champion} from ${r.patches.join(", ")}`;
@@ -373,12 +422,7 @@ function requestCard(r) {
           el("code", { textContent: `/matches/${r.id}` }),
         )
       : null,
-    r.status === "pending"
-      ? button("Cancel request", async () => {
-          await portal("cancel_request", { id: r.id });
-          await render();
-        })
-      : null,
+    r.status === "pending" ? cancelButton(r) : null,
   );
 }
 
@@ -414,7 +458,7 @@ function reviewCard(r) {
         rel: "noreferrer",
         textContent: r.account.github_login,
       }),
-      ` · ${STATUS[r.status]} · ${wants(r)} · ${USES[r.use_type]} · ${day(r.created_at)}`,
+      ` · ${STATUS[r.status]} · ${wants(r)}${r.use_type ? ` · ${USES[r.use_type]}` : ""} · ${day(r.created_at)}`,
     ),
     r.project_url
       ? el(
@@ -436,7 +480,7 @@ function reviewCard(r) {
     pending
       ? null
       : button("End access", async () => {
-          if (confirm("They'll lose access and the copied records are deleted. Continue?")) {
+          if (confirm("They'll lose this access straight away. Continue?")) {
             await decide("revoke")();
           }
         }),
@@ -452,11 +496,13 @@ async function render() {
   if (!(await accessToken())) return showSignIn();
   const me = await portal("me");
   const review = me.admin ? (await portal("review_list")).requests : [];
-  const pending = me.requests.some((r) => r.status === "pending");
+  // The key's own request shows in its card
+  const other = me.requests.filter((r) => r.kind !== "key");
+  const pending = other.some((r) => r.status === "pending");
   $("account").replaceChildren(
     el("p", { textContent: `Signed in as ${me.login}.` }),
     me.agreed ? keyCard(me) : termsCard(me),
-    ...me.requests.map(requestCard),
+    ...other.map(requestCard),
     ...(me.agreed && !pending ? [requestForm()] : []),
     ...(me.admin
       ? [

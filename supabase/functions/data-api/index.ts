@@ -1,6 +1,6 @@
 // The MayhemStats data API. Documented for its users at mayhemstats.com/data/.
 //
-//   GET /totals/<table>?patch=26.24&offset=0   any account's key
+//   GET /totals/<table>?patch=26.24&offset=0   any approved key
 //   GET /matches/<request id>?after=<match id>  the key of whoever was approved
 //
 // The key goes in the Authorization header, never the URL, where it would end
@@ -94,6 +94,11 @@ Deno.serve(async (req: Request) => {
       break;
     case "invalid_key":
       return json({ error: "That API key isn't valid. It may have been replaced." }, 401);
+    case "not_approved":
+      return json(
+        { error: "This account doesn't have API access. See mayhemstats.com/data/" },
+        403,
+      );
     case "terms":
       return json({ error: "The terms changed. Agree at https://mayhemstats.com/data/" }, 403);
     case "rate_limited":

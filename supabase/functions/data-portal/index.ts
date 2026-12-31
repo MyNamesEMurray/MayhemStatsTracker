@@ -45,9 +45,11 @@ async function notify(supabase: any, login: string, request: any) {
     const conf = new Map<string, string>((cfg.data ?? []).map((r: any) => [r.key, r.value]));
     if (!conf.get("resend_api_key") || !conf.get("notify_email")) return;
     const wants =
-      request.kind === "matches"
-        ? `${request.record_count} matches from ${request.patches.join(", ")}`
-        : "something else";
+      request.kind === "key"
+        ? "an API key"
+        : request.kind === "matches"
+          ? `${request.record_count} matches from ${request.patches.join(", ")} for ${request.project_name}`
+          : `other data for ${request.project_name}`;
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
@@ -58,8 +60,7 @@ async function notify(supabase: any, login: string, request: any) {
         from: conf.get("digest_from") ?? "MayhemStats <onboarding@resend.dev>",
         to: [conf.get("notify_email")],
         subject: `MayhemStats: data request from ${login}`,
-        html: `<p><strong>${esc(login)}</strong> asked for ${esc(wants)} for
-          <strong>${esc(request.project_name)}</strong>.</p>
+        html: `<p><strong>${esc(login)}</strong> asked for ${esc(wants)}.</p>
           <p style="white-space:pre-wrap">${esc(request.purpose)}</p>
           <p><a href="${PORTAL}#review">Review it on the data portal</a></p>`,
       }),
@@ -127,7 +128,8 @@ Deno.serve(async (req: Request) => {
   const agreed = account.data.terms_version === TERMS_VERSION;
 
   if (action === "me") {
-    const [key, requests, usage] = await Promise.all([
+    const [access, key, requests, usage] = await Promise.all([
+      supabase.rpc("data_has_access", { p_user: userId }),
       supabase
         .from("data_keys")
         .select("key_hint, created_at")
@@ -146,13 +148,14 @@ Deno.serve(async (req: Request) => {
         .eq("user_id", userId)
         .gt("at", new Date(Date.now() - 86_400_000).toISOString()),
     ]);
-    const error = key.error ?? requests.error ?? usage.error;
+    const error = access.error ?? key.error ?? requests.error ?? usage.error;
     if (error) return failed("me", error);
     return json({
       login: github.login,
       admin: isAdmin,
       agreed,
       terms_version: TERMS_VERSION,
+      access: access.data,
       key: key.data,
       requests: requests.data,
       calls_today: usage.count ?? 0,
@@ -197,6 +200,9 @@ Deno.serve(async (req: Request) => {
   }
 
   if (action === "create_key") {
+    const access = await supabase.rpc("data_has_access", { p_user: userId });
+    if (access.error) return failed("access", access.error);
+    if (!access.data) return json({ error: "Your API key request isn't approved yet." }, 403);
     const key = `mhs_${hex(crypto.getRandomValues(new Uint8Array(32)))}`;
     const hash = hex(
       new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key))),
@@ -242,6 +248,8 @@ Deno.serve(async (req: Request) => {
         .from("data_requests")
         .select("*, account:data_accounts(github_login, github_id)")
         .in("status", ["pending", "approved"])
+        // Waiting ones first
+        .order("status", { ascending: false })
         .order("created_at", { ascending: true })
         .limit(500);
       return list.error ? failed("review list", list.error) : json({ requests: list.data });

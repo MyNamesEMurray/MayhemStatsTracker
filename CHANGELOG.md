@@ -27,6 +27,11 @@ v2.10.0 will. GitHub hides the comment when rendering, and only fixes for
 bugs of our own making need it - a fix for a long-standing bug or something
 on Riot's end is news to everyone, so leave those unmarked.
 
+## v2.14.25 - 2026-12-31
+
+- On the Community page's weekly chart, patch numbers no longer cover the game count on the tallest bar.
+- The Community page's tiles fill the whole row in a narrow window, and "Gameplay analyzed" is now "Time played".
+
 ## v2.14.24 - 2026-12-31
 
 - The Matches page no longer keeps rereading your match history in the background while it's open, so it uses far less CPU.

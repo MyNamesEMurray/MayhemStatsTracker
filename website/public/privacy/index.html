@@ -24,7 +24,7 @@
     <main>
       <a class="back" href="/">← Back to the stats</a>
       <h1>Privacy Policy</h1>
-      <p class="updated">Last updated: November 29, 2026</p>
+      <p class="updated">Last updated: December 31, 2026</p>
 
       <p>
         MayhemStats (mayhemstats.com) is a community fan project showing aggregate statistics for
@@ -62,21 +62,27 @@
         entirely.
       </p>
 
-      <h2>Sharing data with developers and researchers</h2>
+      <h2>Sharing data with other people</h2>
       <p>
-        The aggregate statistics shown on this site (games and wins per champion, augment and patch)
-        are public. They may be used by developers of free, non-commercial tools, who are asked to
-        credit MayhemStats.
+        The aggregate statistics shown on this site (games, wins and combat totals per champion,
+        augment, item and patch) are public. Anyone can download them from the
+        <a href="/data/">data portal</a> and use them for non-commercial work, with credit to
+        MayhemStats. The <a href="/data/terms/">data terms</a> say what that covers.
       </p>
       <p>
-        De-identified match records may also be shared with researchers for non-commercial work such
-        as a university project. These records carry the patch, the game length to the minute, and
-        for each of the ten players the champion, team, result, kills, deaths, assists, gold
-        (rounded), items and augments. They carry a random match ID and nothing else that identifies
-        a match: no region, game id or creation time, and no player identifier of any kind.
-        Researchers agree not to redistribute the records, not to try to work out which games or
-        players they come from, to publish only aggregate results, and to delete their copy when the
-        work is finished.
+        De-identified match records may also be shared for non-commercial work. The maintainer
+        reviews each request by hand and shares a limited random sample. These records carry the
+        patch, the game length to the minute, and for each of the ten players the champion, team,
+        result, kills, deaths, assists, gold (rounded), items and augments. They carry a random
+        match ID and nothing else that identifies a match: no region, game id or creation time, and
+        no player identifier of any kind. People who receive them agree not to redistribute the
+        records, not to try to work out which games or players they come from, to publish only
+        aggregate results, and to delete their copy when the work is finished.
+      </p>
+      <p>
+        Access to a set of records ends after 90 days at most, and our copy of that set is then
+        deleted. If you delete your contributions, games that nobody else contributed are removed
+        from these sets too. We can't take back a copy someone has already downloaded.
       </p>
       <p>
         Game data contributions are never used for advertising. To ask a question about how data is
@@ -84,6 +90,31 @@
         <a href="https://github.com/MyNamesEMurray/MayhemStatsTracker/issues"
           >the project's GitHub repository</a
         >.
+      </p>
+
+      <h2 id="data-portal">Data portal accounts</h2>
+      <p>
+        You only need an account to use the API or to request data. The stats, the downloads and the
+        tracker app don't use one, and a portal account is never linked to games you contribute.
+      </p>
+      <p>If you sign in with GitHub, we store:</p>
+      <ul>
+        <li>
+          Your GitHub ID, username, email address, and the public profile details GitHub sends, such
+          as your name and picture
+        </li>
+        <li>When you agreed to the data terms, and any requests you send</li>
+        <li>A scrambled copy of your API key, which can't be turned back into the key</li>
+        <li>The time and address of each API call, for 90 days, to enforce the limits</li>
+      </ul>
+      <p>
+        We use this to run the portal and review requests, and nothing else. Accounts are held by
+        Supabase, which hosts our database and may log IP addresses. New requests are emailed to the
+        maintainer through Resend. Sign-in details stay in your browser until you close the tab.
+      </p>
+      <p>
+        <strong>Delete my account</strong> on the portal removes all of it straight away. If an
+        account was blocked for misuse, we keep its GitHub ID so the block still works.
       </p>
 
       <h2 id="seed">Imported games</h2>
@@ -162,8 +193,9 @@
       <p>
         Depending on where you live, you may have rights to access, correct, or delete personal
         data. The community game database holds no personal data to access or correct; deletion of
-        contributed match records is self-service through the app as described above. For anything
-        else, contact the maintainer by opening an issue at
+        contributed match records is self-service through the app as described above. Data portal
+        accounts can be deleted on the portal, also as described above. For anything else, contact
+        the maintainer by opening an issue at
         <a href="https://github.com/MyNamesEMurray/MayhemStatsTracker/issues"
           >the project's GitHub repository</a
         >.

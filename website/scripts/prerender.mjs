@@ -142,6 +142,39 @@ const PAGE_STYLE = `      #prerender { max-width: 780px; margin: 0 auto; padding
       #prerender .note { border-left: 2px solid var(--color-lol-border); padding-left: 0.9rem; font-size: 0.9rem; }
       body { background: var(--color-lol-dark); }`;
 
+// The data portal's public downloads, one file per recent patch, built from the
+// rows this script has already fetched
+const DATA_FILE_PATCHES = 5;
+
+function writeDataFiles({ patches, championRows, augmentRows, itemRows, championNames }) {
+  const dir = path.join(DIST, "data", "files");
+  mkdirSync(dir, { recursive: true });
+  const listed = patches.slice(0, DATA_FILE_PATCHES).map((patch) => {
+    // The file names its patch and queue once, at the top
+    const rows = (all) =>
+      all.filter((r) => r.patch === patch).map(({ patch: _p, queue_id: _q, ...rest }) => rest);
+    const champions = rows(championRows);
+    const matches = Math.round(champions.reduce((sum, r) => sum + r.games, 0) / 10);
+    const body = JSON.stringify({
+      source: "Data: MayhemStats, https://mayhemstats.com",
+      terms: `${SITE}/data/terms/`,
+      patch,
+      queue_id: QUEUE_ID_MAYHEM,
+      generated_at: new Date().toISOString(),
+      matches,
+      champions,
+      champion_augments: rows(augmentRows),
+      champion_items: rows(itemRows),
+    });
+    writeFileSync(path.join(dir, `${patch}.json`), body);
+    return { patch, matches, bytes: Buffer.byteLength(body) };
+  });
+  writeFileSync(
+    path.join(dir, "index.json"),
+    JSON.stringify({ patches: listed, champions: championNames }),
+  );
+}
+
 async function main() {
   const [championRows, augmentRows, itemRows, versions] = await Promise.all([
     fetchAllRows("champion_stats", "patch,queue_id,champion_id"),
@@ -197,6 +230,8 @@ async function main() {
   const latestPatch = patches.sort((a, b) => comparePatches(b, a))[0];
   const buildDate = new Date().toISOString().slice(0, 10);
 
+  writeDataFiles({ patches, championRows, augmentRows, itemRows, championNames });
+
   const perChampion = new Map();
   const STAT_FIELDS = ["kills", "deaths", "assists", "damage", "damage_taken", "heal", "gold"];
   for (const r of championRows) {
@@ -240,6 +275,8 @@ async function main() {
     { loc: `${SITE}/guide/`, freq: "monthly", pri: "0.9" },
     { loc: `${SITE}/download/`, freq: "weekly", pri: "0.8" },
     { loc: `${SITE}/about/`, freq: "monthly", pri: "0.5" },
+    { loc: `${SITE}/data/`, freq: "monthly", pri: "0.5" },
+    { loc: `${SITE}/data/terms/`, freq: "yearly", pri: "0.2" },
     { loc: `${SITE}/privacy/`, freq: "monthly", pri: "0.3" },
   ];
 

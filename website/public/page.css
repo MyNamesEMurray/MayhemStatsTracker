@@ -13,12 +13,12 @@
  */
 
 :root {
-  --color-lol-dark: #090e17;
-  --color-lol-card: #121b29;
-  --color-lol-border: #303e52;
-  --color-lol-gold: #edbf71;
-  --color-lol-text: #9cacc1;
-  --color-lol-text-bright: #f2f5fb;
+  --color-lol-dark: #0b0e14;
+  --color-lol-card: #141924;
+  --color-lol-border: #293141;
+  --color-lol-gold: #d5aa55;
+  --color-lol-text: #a0abc1;
+  --color-lol-text-bright: #e8ecf4;
 }
 
 * {
@@ -28,7 +28,6 @@
 
 body {
   background-color: var(--color-lol-dark);
-  background-image: radial-gradient(1100px 700px at 15% -10%, #151c2c 0%, transparent 60%);
   color: var(--color-lol-text);
   font-family:
     "Inter",

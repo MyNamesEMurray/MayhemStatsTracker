@@ -22,71 +22,97 @@ html {
   }
 }
 
+[data-site-header] {
+  background: var(--color-lol-title-bar);
+}
 [data-site-header] > div {
-  min-height: 64px;
+  min-height: 54px;
 }
-[data-site-header] nav [aria-current] {
-  color: var(--color-lol-gold);
+[data-site-header] a[href="/download/"],
+.column-switch {
+  background: #211e19;
+  color: #e1b765;
+  border: 1px solid #6b562d;
+  border-radius: 6px;
+  font-weight: 600;
 }
-[data-site-header] a[href="/download/"] {
-  background: #f2c67e;
-  color: #251b0f;
-  font-weight: 700;
+[data-site-header] a[href="/download/"]:hover,
+.column-switch:hover {
+  background: #342b1d;
 }
 .ranking-title {
-  padding: 36px;
-  margin-bottom: 20px;
-  border-radius: 16px;
-  background-image: url("https://ddragon.leagueoflegends.com/cdn/img/champion/splash/XinZhao_0.jpg");
+  display: flex;
+  align-items: baseline;
+  gap: 15px;
+  margin-bottom: 19px;
+  flex-wrap: wrap;
 }
-.ranking-title.augments {
-  background-image: url("https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Gwen_0.jpg");
-}
-.ranking-title h1 {
-  font-size: 40px;
-  letter-spacing: -0.045em;
-  margin-bottom: 6px;
-  line-height: 1.15;
+.ranking-title h1,
+.champion-summary h1 {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-size: 25px;
+  line-height: 1.2;
 }
 .ranking-title > span {
-  font-size: 14px;
-  color: #c6d1de;
+  font-size: 13px;
 }
-.rankings .board-controls > span,
+.ranking-title a {
+  color: var(--color-lol-text);
+}
+.ranking-title a:hover {
+  color: var(--color-lol-gold);
+}
+.board-controls button {
+  min-height: 32px;
+  border-radius: 6px;
+}
+.column-switch,
+.best-filter button {
+  padding: 7px 12px;
+  font-size: 13px;
+}
+.best-filter button {
+  border: 1px solid var(--color-lol-border);
+  border-radius: 6px;
+}
+.best-filter button[aria-pressed="true"] {
+  color: var(--color-lol-gold);
+  border-color: currentColor;
+}
 .compact-count,
 .compact .combat-split,
 .best-filter {
   display: none;
 }
-.column-switch,
-.best-filter button {
-  border: 1px solid var(--color-lol-border);
-  border-radius: 9px;
-  padding: 8px 12px;
-  background: var(--color-lol-card);
-  font-size: 13px;
-}
-.column-switch[aria-pressed="true"],
-.best-filter button[aria-pressed="true"] {
-  border-color: currentColor;
-  color: var(--color-lol-gold);
-}
 .compact .stat-board th:last-child {
   width: 90px;
 }
-.champion-banner {
-  min-height: 170px;
-  display: grid;
-  align-content: center;
+@media (min-width: 701px) {
+  .core-items {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 17px 6px;
+    justify-items: center;
+  }
+  .full .stat-board th:nth-child(5) {
+    width: 18%;
+  }
+  .full .stat-board th,
+  .full .stat-board td {
+    padding-inline: 10px;
+  }
 }
-.champion-banner h1 {
-  font-size: 32px;
-  letter-spacing: -0.04em;
-}
-.champion-banner .herobar {
-  background: #0b101dd9;
-  padding: 12px;
-  border-radius: 12px;
+@media (min-width: 1500px) {
+  .full .stat-board .combat-split {
+    display: none;
+  }
+  .full .stat-board th:nth-child(11) {
+    width: 76px;
+  }
+  .full .stat-board th:nth-child(2) {
+    width: 20%;
+  }
 }
 .detail-tabs,
 .best-filter {
@@ -104,86 +130,72 @@ html {
 }
 .detail-tabs [aria-pressed="true"] {
   color: var(--color-lol-gold);
-  box-shadow: inset 0 -3px;
+  box-shadow: inset 0 -2px;
 }
 .detail-lists {
   max-width: 960px;
 }
+
 @media (max-width: 700px) {
-  body {
-    padding-bottom: calc(70px + env(safe-area-inset-bottom));
+  html {
+    scrollbar-gutter: auto;
   }
   [data-site-header] > div {
     padding-inline: 16px;
-    gap: 8px;
+    gap: 0 8px;
   }
   [data-site-header] + div {
-    padding: 12px 14px;
+    padding: 18px 14px;
   }
   [data-site-header] nav {
-    position: fixed;
-    inset: auto 0 0;
     display: flex;
-    justify-content: space-around;
-    background: #0e1622;
-    border-top: 1px solid var(--color-lol-border);
-    z-index: 40;
-    padding-bottom: env(safe-area-inset-bottom);
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    gap: 0;
   }
   [data-site-header] nav > * {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 3px;
-    font-size: clamp(9px, 2.8vw, 12px);
-    height: 64px;
+    font-size: clamp(10px, 3vw, 13px);
+    padding: 0 1px;
+    height: 38px;
+  }
+  [data-site-header] .patch-controls:has(select:only-child) {
+    width: 86px;
+    margin-left: auto;
+    order: 1;
     padding: 0;
-    width: 20%;
-    box-shadow: none;
   }
-  [data-site-header] nav > *::before {
-    content: "";
-    height: 20px;
-    width: 20px;
-    background: currentColor;
-    mask: var(--symbol) center/contain no-repeat;
+  .patch-controls select:only-child {
+    width: 86px;
+    font-size: 12px;
   }
-  [data-site-header] nav > :nth-child(1) {
-    --symbol: url(/nav/trophy.svg);
+
+  [data-site-header] a[href="/download/"] {
+    order: 2;
+    padding: 6px 9px;
+    font-size: 12px;
   }
-  [data-site-header] nav > :nth-child(2) {
-    --symbol: url(/nav/gem.svg);
+  [data-site-header] > div:has(select:only-child) a[href="/download/"] {
+    margin-left: 0;
   }
-  [data-site-header] nav > :nth-child(3) {
-    --symbol: url(/nav/compare.svg);
+  .patch-controls:has(select:not(:only-child)) {
+    order: 4;
+    padding-block: 8px;
   }
-  [data-site-header] nav > :nth-child(4) {
-    --symbol: url(/nav/users.svg);
-  }
-  [data-site-header] nav > :nth-child(5) {
-    --symbol: url(/nav/code.svg);
+  .patch-controls > div {
+    width: 100%;
   }
   .ranking-title {
-    background-size: auto 170%;
-    background-position: calc(100% + 80px) 22%;
-    padding: 25px 15px;
-  }
-  .ranking-title h1 {
-    font-size: 27px;
-    max-width: 60%;
+    display: block;
+    margin-bottom: 15px;
   }
   .ranking-title > span {
     display: block;
     font-size: 12px;
-    max-width: 65%;
+    margin-top: 4px;
   }
-  .ranking-title a {
-    display: block;
-  }
-  .art-panel::before {
-    background:
-      linear-gradient(90deg, #0c1422 22%, transparent 90%),
-      linear-gradient(0deg, #090e17, transparent 80%);
+  .rankings .board-controls > span {
+    display: none;
   }
   .board-controls {
     display: grid;
@@ -205,10 +217,10 @@ html {
     padding: 8px;
   }
   .compact .stat-board tbody tr {
-    grid-template-columns: 22px minmax(0, 1fr) 38px 43px 54px;
+    grid-template-columns: 18px minmax(0, 1fr) 34px 44px 54px;
     grid-template-areas: "rank name tier score bar";
     gap: 4px;
-    padding: 12px 7px;
+    padding: 10px 8px;
   }
   .compact .stat-board tbody td[data-label],
   .compact [data-area="bar"] > div > div {
@@ -233,14 +245,15 @@ html {
   }
   .compact .stat-board thead tr {
     display: grid;
-    grid-template-columns: 22px minmax(0, 1fr) 38px 43px 54px;
+    grid-template-columns: 18px minmax(0, 1fr) 34px 44px 54px;
     gap: 4px;
     padding: 6px 7px;
     align-items: center;
   }
   .compact .stat-board th {
     padding: 0;
-    font-size: 9px;
+    font-size: 9.5px;
+    height: auto;
   }
   .compact .stat-board th button {
     letter-spacing: 0;
@@ -253,23 +266,27 @@ html {
   .compact .stat-board th button > :nth-child(2) {
     font-size: 8px;
   }
-  .champion-banner {
-    background-size: auto 120%;
-    background-position: 62% 22%;
-    padding: 18px 12px;
+
+  .champion-summary > div {
+    gap: 10px;
   }
-  .champion-banner .herobar {
-    padding: 8px;
+  .champion-summary p {
+    font-size: 12px;
   }
-  .champion-banner p {
-    color: #e4eaf4;
-    text-shadow: 0 1px 4px #000;
+  .champion-summary .herobar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
   }
-  .champion-banner > div > span:first-child {
-    display: none;
+  .champion-summary .herobar > div {
+    flex: 1;
   }
-  .champion-banner > div > div:first-of-type {
-    padding-top: 54px;
+  .champion-summary .herobar p {
+    margin: 0;
+  }
+  .core-items > div {
+    max-width: 100%;
+    min-width: 0;
   }
   .best-filter {
     display: flex;
@@ -334,5 +351,62 @@ html {
   }
   .rankings > div[aria-hidden="true"] {
     display: none;
+  }
+}
+
+@media (max-width: 375px) {
+  [data-site-header] > div {
+    padding-inline: 9px;
+    column-gap: 5px;
+  }
+  [data-site-header] > div > a:first-child {
+    font-size: 14px;
+    gap: 4px;
+  }
+  [data-site-header] a[href="/download/"] {
+    padding: 6px;
+  }
+}
+
+/* Keep the picker on the first line when the links need a separate row. */
+@media (min-width: 701px) and (max-width: 1080px) {
+  [data-site-header] > div {
+    gap: 0 14px;
+  }
+  [data-site-header] nav {
+    order: 3;
+    width: 100%;
+    height: 40px;
+  }
+  [data-site-header] .patch-controls {
+    width: auto;
+    margin-left: auto;
+    padding: 8px 0;
+    order: 1;
+  }
+  [data-site-header] .patch-controls select.select-flex {
+    max-width: 98px;
+  }
+  [data-site-header] a[href="/download/"] {
+    order: 2;
+  }
+  [data-site-header] > div:has(.patch-controls) a[href="/download/"] {
+    margin-left: 0;
+  }
+}
+@media (min-width: 701px) and (max-width: 980px) {
+  .core-items {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .champion-summary > div > div:first-of-type {
+    flex: 1;
+  }
+  .champion-summary h1 {
+    overflow-wrap: anywhere;
+  }
+  .champion-summary h1 + span {
+    flex-shrink: 0;
   }
 }

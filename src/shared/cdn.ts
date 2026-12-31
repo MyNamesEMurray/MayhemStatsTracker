@@ -57,13 +57,3 @@ export function itemIconSources(iconPath?: string, branch = "latest"): string[] 
   }
   return urls;
 }
-
-// Only accept Data Dragon champion identifiers, never arbitrary URLs.
-export function splashBackground(key?: string) {
-  return key && /^[a-z0-9]+$/i.test(key)
-    ? {
-        backgroundImage:
-          "url(https://ddragon.leagueoflegends.com/cdn/img/champion/splash/" + key + "_0.jpg)",
-      }
-    : {};
-}

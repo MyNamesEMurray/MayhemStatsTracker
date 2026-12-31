@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useMedia } from "../lib/useMedia";
 import type { ChampionStatRow } from "../lib/api";
 import type { ChampionData } from "../lib/dragon";
 import { getChampionName } from "../lib/dragon";
@@ -29,7 +30,10 @@ export default function ChampionsTable({
   onSelectChampion: (championId: number) => void;
 }) {
   const [search, setSearch] = useState("");
-  const [full, setFull] = useState(false);
+  const wide = useMedia("(min-width: 1100px)");
+  const separateKda = useMedia("(min-width: 1500px)");
+  const [preference, setFull] = useState<boolean>();
+  const full = preference ?? wide;
   const [role, setRole] = useState<string | null>(null);
   const { sort, toggle } = useSort<ChampionSortKey>("score");
 
@@ -86,14 +90,16 @@ export default function ChampionsTable({
   // across keystrokes, including portraits and the win-rate bars.
   const shown = useMemo(() => {
     const selected = full
-      ? columns.map((c) => (c.key === "gold" ? { ...c, area: "stat" as const } : c))
+      ? columns
+          .filter((c) => separateKda || !c.detail)
+          .map((c) => (c.key === "gold" ? { ...c, area: "stat" as const } : c))
       : columns.filter((c) => !c.detail && c.key !== "gold" && c.key !== "damage");
     return selected.map((column) => {
       if (column.area === "rank") return column;
       const content = new Map(list.map((row, i) => [row, column.render(row, i)] as const));
       return { ...column, render: (row: (typeof list)[number]) => content.get(row) };
     });
-  }, [columns, list, full]);
+  }, [columns, list, full, separateKda]);
   const hasRoles = Object.values(championData).some((c) => c.tags?.length);
   return (
     <div className={full ? "rankings full space-y-3" : "rankings compact space-y-3"}>

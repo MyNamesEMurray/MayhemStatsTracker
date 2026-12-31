@@ -7,7 +7,7 @@
  * the header from website/src/App.tsx. Change them together. */
 
 :root {
-  --color-lol-gold-light: #f7f8ff;
+  --color-lol-gold-light: #f0e6d2;
   --hairline: color-mix(in srgb, var(--color-lol-border) 60%, transparent);
   --gold-edge: color-mix(in srgb, var(--color-lol-gold) 50%, transparent);
   --gold-wash: color-mix(in srgb, var(--color-lol-gold) 15%, transparent);
@@ -67,7 +67,7 @@ svg {
 }
 
 .site {
-  background: var(--color-lol-dark);
+  background: #0d1119;
   border-bottom: 1px solid var(--hairline);
 }
 .site .wrap {
@@ -604,18 +604,18 @@ footer p {
 }
 
 .site .wrap {
-  min-height: 62px;
+  min-height: 54px;
 }
 h1 {
-  font-size: 32px;
-  letter-spacing: -0.045em;
+  font-size: 25px;
+  letter-spacing: -0.03em;
 }
 h2 {
   font-size: 20px;
   letter-spacing: -0.025em;
 }
 h3 {
-  font-size: 17px;
+  font-size: 16px;
 }
 .tabs {
   gap: 22px;
@@ -633,7 +633,7 @@ h3 {
 }
 .tabs a[aria-current] {
   color: var(--color-lol-gold);
-  box-shadow: inset 0 -3px;
+  box-shadow: inset 0 -2px;
 }
 .access-grid {
   display: grid;
@@ -645,7 +645,7 @@ h3 {
   margin-top: 0;
 }
 .card {
-  border-radius: 15px;
+  border-radius: 8px;
   padding: 20px;
 }
 .card p {
@@ -655,10 +655,7 @@ h3 {
 .card h2 {
   color: var(--color-lol-text-bright);
 }
-.card.welcome {
-  background:
-    radial-gradient(ellipse at top right, #253856, transparent 70%), var(--color-lol-card);
-}
+
 .welcome h2 {
   font-size: 23px;
   margin: 8px 0;
@@ -696,7 +693,7 @@ h3 {
   float: right;
   font-weight: 600;
   font-size: 12px;
-  color: #53dbab;
+  color: #3ecf8e;
 }
 .minor {
   color: var(--color-lol-text);
@@ -749,7 +746,7 @@ button.main:hover,
   display: block;
   width: 100%;
   height: 10px;
-  accent-color: #53dbab;
+  accent-color: #3ecf8e;
 }
 .usage-chart {
   display: flex;
@@ -773,10 +770,10 @@ button.main:hover,
   border: none;
 }
 .usage-chart meter::-webkit-meter-optimum-value {
-  background: #6096bb;
+  background: #669b90;
 }
 .usage-chart meter:last-child::-webkit-meter-optimum-value {
-  background: #edbf71;
+  background: #d5aa55;
 }
 .axis {
   display: flex;
@@ -824,57 +821,50 @@ details[open] summary {
   .site .wrap {
     column-gap: 6px;
   }
+
   .site nav {
-    position: fixed;
-    inset: auto 0 0;
     display: flex;
-    justify-content: space-around;
-    background: #0e1622;
-    border-top: 1px solid var(--color-lol-border);
-    z-index: 40;
-    padding-bottom: env(safe-area-inset-bottom);
     gap: 0;
-  }
-  body {
-    padding-bottom: calc(70px + env(safe-area-inset-bottom));
-  }
-  html {
-    scroll-padding-bottom: calc(70px + env(safe-area-inset-bottom));
+    justify-content: space-between;
   }
   .site nav a {
+    font-size: clamp(10px, 3vw, 13px);
+    height: 38px;
+    padding: 0 1px;
+  }
+  main.wrap {
+    padding-top: 18px;
+  }
+  .title {
+    margin-bottom: 10px;
+  }
+}
+.site .button.gold,
+#sign-in button.main {
+  color: #e1b765;
+  background: #211e19;
+  border: 1px solid #6b562d;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.site .button.gold:hover,
+#sign-in button.main:hover {
+  background: #342b1d;
+}
+.requests .card {
+  max-width: none;
+  width: 100%;
+}
+@media (min-width: 701px) {
+  .access-grid:has(.usage) {
+    align-items: stretch;
+  }
+  .welcome:has(.key-actions) {
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    gap: 3px;
-    font-size: clamp(9px, 2.8vw, 12px);
-    height: 64px;
-    padding: 0;
-    width: 20%;
+    gap: 6px;
   }
-  .site nav a[aria-current] {
-    color: var(--color-lol-gold);
-    box-shadow: none;
-  }
-  .site nav a::before {
-    content: "";
-    height: 20px;
-    width: 20px;
-    background: currentColor;
-    mask: var(--symbol) center/contain no-repeat;
-  }
-  .site nav a:nth-child(1) {
-    --symbol: url(/nav/trophy.svg);
-  }
-  .site nav a:nth-child(2) {
-    --symbol: url(/nav/gem.svg);
-  }
-  .site nav a:nth-child(3) {
-    --symbol: url(/nav/compare.svg);
-  }
-  .site nav a:nth-child(4) {
-    --symbol: url(/nav/users.svg);
-  }
-  .site nav a:nth-child(5) {
-    --symbol: url(/nav/code.svg);
+  .welcome .key-actions {
+    margin-top: auto;
   }
 }

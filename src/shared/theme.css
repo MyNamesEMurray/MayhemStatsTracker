@@ -21,24 +21,23 @@
 @source "./ui";
 
 @theme {
-  --color-lol-dark: #090e17;
-  --color-lol-card: #121b29;
-  --color-lol-card-hover: #1b283a;
-  --color-lol-border: #303e52;
-  --color-lol-gold: #edbf71;
-  --color-lol-gold-light: #f7f8ff;
-  --color-lol-win: #53dbab;
-  --color-lol-loss: #fa868c;
-  --color-lol-text: #9cacc1;
-  --color-lol-text-bright: #f2f5fb;
+  --color-lol-dark: #0b0e14;
+  --color-lol-card: #141924;
+  --color-lol-card-hover: #1b2130;
+  --color-lol-border: #293141;
+  --color-lol-gold: #d5aa55;
+  --color-lol-gold-light: #f0e6d2;
+  --color-lol-win: #3ecf8e;
+  --color-lol-loss: #e5636e;
+  --color-lol-text: #a0abc1;
+  --color-lol-text-bright: #e8ecf4;
   /* Window chrome (title bar + tab row). App-only, but a token costs nothing
      and the palette is easier to read in one place. */
-  --color-lol-title-bar: #0d1420;
+  --color-lol-title-bar: #0d1119;
 }
 
 body {
   background-color: var(--color-lol-dark);
-  background-image: radial-gradient(1100px 700px at 15% -10%, #151c2c 0%, transparent 60%);
   background-attachment: fixed;
   color: var(--color-lol-text);
   font-family:
@@ -417,35 +416,38 @@ body {
 body {
   font-variant-numeric: tabular-nums;
 }
-.art-panel {
-  position: relative;
-  isolation: isolate;
-  background-color: #0c1422;
-  background-repeat: no-repeat;
-  background-size: 70% auto;
-  background-position: right 22%;
-  overflow: hidden;
-  color: var(--color-lol-text-bright);
+
+.bg-lol-card.rounded-xl {
+  border-radius: 8px;
+  border-color: #252c39;
 }
-.art-panel::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(90deg, #0c1422 30%, transparent 85%),
-    linear-gradient(0deg, #090e17ee, transparent 55%);
+.select,
+.input {
+  border-radius: 6px;
 }
-.stat-board tbody td {
-  padding-block: 12px;
+.stat-board thead tr:not(.board-pinned) {
+  background: #181f2b;
 }
-.stat-board [data-area="name"] img {
-  height: 36px;
-  width: 36px;
+.stat-board th {
+  height: 37px;
+  letter-spacing: 0.055em;
+  font-weight: 600;
 }
-.stat-board [data-area="name"] a {
-  font-weight: 650;
+.stat-board tbody tr {
+  border-color: #232b39;
+}
+.stat-board td[data-area="name"] a {
+  font-weight: 600;
   font-size: 14px;
+}
+.stat-board td[data-area="rank"] {
+  color: #93a0b6;
+}
+@media (min-width: 701px) {
+  .stat-board tbody td {
+    height: 50px;
+    padding-block: 8px;
+  }
 }
 .stat-board tbody tr:hover {
   background-color: var(--color-lol-card-hover);

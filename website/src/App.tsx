@@ -54,6 +54,7 @@ import ComparePage from "./components/ComparePage";
 import AugmentsTable from "./components/AugmentsTable";
 import ChampionDetail from "./components/ChampionDetail";
 import ChampionsTable from "./components/ChampionsTable";
+import { useMedia } from "./lib/useMedia";
 import PatchRangeSelect from "../../src/shared/ui/PatchRangeSelect";
 import { AD_SLOTS, loadAdSense } from "./lib/adsense";
 import { championSlug } from "./lib/slug";
@@ -93,6 +94,7 @@ const AUTO_WIDEN_MIN_CHAMPION_GAMES = MIN_SAMPLE;
 // Never reach back further than this - old patches are a different mode
 
 export default function App() {
+  const phone = useMedia("(max-width: 700px)");
   const [data, setData] = useState<LoadedData | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Which patches exist, and which of them have been fetched. The second is
@@ -600,8 +602,8 @@ export default function App() {
               )}
             >
               <DownloadIcon width={14} height={14} />
-              <span className="max-[380px]:hidden">Windows app</span>
-              <span className="min-[381px]:hidden">App</span>
+              <span className="max-[700px]:hidden">Windows app</span>
+              <span className="min-[701px]:hidden">App</span>
             </a>
             {/* The nav takes the slack instead of the filter group using ml-auto:
               that right-aligns the filters while they share the top row, but
@@ -640,8 +642,9 @@ export default function App() {
               there doing nothing. Hidden rather than disabled: a control that
               can't change anything shouldn't ask to be tried. */}
             {!onCommunityPage && tab !== "compare" && (
-              <div className="flex items-center gap-2 py-2 max-[1080px]:w-full max-[1080px]:pt-1 max-[1080px]:pb-3 max-[1080px]:flex-wrap max-[600px]:[&>div]:w-full max-[600px]:[&_select:only-child]:!w-full">
+              <div className="patch-controls flex items-center gap-2 py-2 max-[1080px]:w-full max-[1080px]:pt-1 max-[1080px]:pb-3 max-[1080px]:flex-wrap max-[600px]:[&>div]:w-full ">
                 <PatchRangeSelect
+                  compact={phone}
                   patches={patches}
                   selection={parsePatchParam(patchParam, patches)}
                   onChange={(next) => setParam("patch", encodePatchParam(next, patches))}
@@ -766,17 +769,14 @@ export default function App() {
           {data && !onChampionPage && !onCommunityPage && tab !== "compare" && (
             <>
               {/* Page title */}
-              <div className={"art-panel ranking-title " + tab}>
+              <div className="ranking-title">
                 <h1 className="text-[22px] font-extrabold text-lol-gold-light m-0">
-                  {tab === "champions" ? "Champion" : "Augment"}
-                  <span className="max-[700px]:hidden"> tier list</span>
-                  <span className="min-[701px]:hidden">s</span>
+                  {tab === "champions" ? "Champion" : "Augment"} tier list
                 </h1>
                 <span className="text-xs">
                   {queueLabel} · {patchLabel} · {totalGames.toLocaleString()} games{" "}
-                  <a href="/about/" className="text-lol-gold">
-                    {" "}
-                    · How scores work
+                  <a href="/about/" aria-label="How scores work" className="whitespace-nowrap">
+                    · {phone ? "Scoring" : "How scores work"}
                   </a>
                   {loadingMore && (
                     // A widened range fetches the patches it added. Saying so

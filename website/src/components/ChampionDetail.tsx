@@ -1,4 +1,3 @@
-import { splashBackground } from "../../../src/shared/cdn";
 import { useEffect, useMemo, useState } from "react";
 import { LABEL, PANEL } from "../../../src/shared/ui/primitives.tsx";
 import type {
@@ -254,11 +253,7 @@ export default function ChampionDetail({
         </button>
       </div>
 
-      {/* Hero */}
-      <div
-        style={splashBackground(championData[championId]?.key)}
-        className={`${PANEL} art-panel champion-banner p-5`}
-      >
+      <div className="champion-summary">
         <div className="flex flex-wrap items-center gap-4">
           <span className="rounded-[14px] ring-2 ring-lol-gold/40 shrink-0 leading-none">
             <ChampionIcon championId={championId} size={64} />

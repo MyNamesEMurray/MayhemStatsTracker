@@ -1,13 +1,3 @@
-import {
-  TrophyIcon,
-  HourglassIcon,
-  SwordsIcon,
-  GemIcon,
-  CompareIcon,
-  GlobeIcon,
-  UsersIcon,
-  SettingsIcon,
-} from "../../shared/ui/icons";
 import { NavLink } from "react-router-dom";
 import type { LcuStatus, UpdateInfo } from "../lib/types";
 import { useLiveGame } from "../hooks/useLiveGame";
@@ -35,16 +25,8 @@ const statusLabels: Record<LcuStatus, string> = {
   disconnected: "Disconnected",
 };
 
-const icons = [
-  TrophyIcon,
-  HourglassIcon,
-  SwordsIcon,
-  GemIcon,
-  CompareIcon,
-  GlobeIcon,
-  UsersIcon,
-  SettingsIcon,
-];
+// Website-style tab row shared by every page, with the League client
+// connection state (and any pending update) on the right.
 export default function TabBar({
   status,
   update,
@@ -56,41 +38,61 @@ export default function TabBar({
 }) {
   const live = useLiveGame();
   return (
-    <nav className="tracker-rail" aria-label="Tracker">
+    <nav
+      aria-label="Tracker"
+      className="tracker-tabs shrink-0 flex items-center bg-lol-title-bar border-b border-lol-border/60 px-2"
+    >
+      {/* Only while a game is running. A tab that says "no game" for the
+          twenty-three hours a day nobody is in one is a tab in the way. */}
       {live?.inGame && (
-        <NavLink className="in-game" title="In game" to="/live">
-          <GemIcon />
-          <span>In game</span>
+        <NavLink
+          to="/live"
+          className={({ isActive }) =>
+            `flex items-center gap-1.5 px-3.5 py-2.5 text-[13px] font-semibold transition-colors ${
+              isActive
+                ? "text-lol-gold-light shadow-[inset_0_-2px_0_var(--color-lol-gold)]"
+                : "text-lol-gold hover:text-lol-gold-light"
+            }`
+          }
+        >
+          <span className="w-[7px] h-[7px] rounded-full bg-lol-win animate-pulse" />
+          In game
         </NavLink>
       )}
-      {tabs.map((tab, i) => {
-        const Icon = icons[i];
-        const label = ({ 0: "Personal", 2: "Stats", 5: "Social" } as Record<number, string>)[i];
-        return (
-          <div key={tab.to} className={tab.to === "/settings" ? "rail-settings" : ""}>
-            {label && <small>{label}</small>}
-            <NavLink title={tab.label} aria-label={tab.label} to={tab.to} end={tab.to === "/"}>
-              <Icon aria-hidden="true" />
-              <span>{tab.label}</span>
-            </NavLink>
-          </div>
-        );
-      })}
-      <div className="rail-status">
+      {tabs.map((tab) => (
+        <NavLink
+          key={tab.to}
+          to={tab.to}
+          end={tab.to === "/"}
+          className={({ isActive }) =>
+            `flex items-center px-3.5 py-2.5 text-[13px] font-semibold transition-colors ${
+              isActive
+                ? "text-lol-gold-light shadow-[inset_0_-2px_0_var(--color-lol-gold)]"
+                : "text-lol-text hover:text-lol-gold-light"
+            }`
+          }
+        >
+          {tab.label}
+        </NavLink>
+      ))}
+      <div className="ml-auto flex items-center gap-3 pr-2">
         {update?.hasUpdate && (
           <button
             onClick={onShowUpdate}
             className="text-xs text-lol-gold hover:text-lol-gold-light transition-colors cursor-pointer"
           >
-            <span title={"v" + update.latest + " available"}>Update</span>
+            <span className="max-[1050px]:hidden">v{update.latest} available</span>
+            <span className="min-[1051px]:hidden">Update</span>
           </button>
         )}
         <span
           className="flex items-center gap-1.5 text-xs text-lol-text"
           title={statusLabels[status]}
+          role="status"
+          aria-label={statusLabels[status]}
         >
           <span className={`w-[7px] h-[7px] rounded-full ${statusColors[status]}`} />
-          <span className="status-label">{statusLabels[status]}</span>
+          <span className="max-[1050px]:hidden">{statusLabels[status]}</span>
         </span>
       </div>
     </nav>

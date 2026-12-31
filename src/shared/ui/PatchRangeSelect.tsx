@@ -10,10 +10,12 @@ import { comparePatches, formatPatch, type PatchSelection } from "../patch";
 export default function PatchRangeSelect({
   patches,
   selection,
+  compact = false,
   onChange,
 }: {
   patches: string[];
   selection: PatchSelection;
+  compact?: boolean;
   onChange: (selection: PatchSelection) => void;
 }) {
   const latest = patches[0] ?? "";
@@ -57,9 +59,15 @@ export default function PatchRangeSelect({
         aria-label="Patch filter mode"
       >
         <option value="current">
-          {latest ? `Current patch (${formatPatch(latest)})` : "Current patch"}
+          {compact
+            ? latest
+              ? formatPatch(latest)
+              : "Current"
+            : latest
+              ? `Current patch (${formatPatch(latest)})`
+              : "Current patch"}
         </option>
-        <option value="all">All patches</option>
+        <option value="all">{compact ? "All" : "All patches"}</option>
         <option value="range">{isRange ? "Range" : "Patch range…"}</option>
       </select>
       {isRange && (

@@ -603,7 +603,7 @@ export default function App() {
             {/* The nav takes the slack instead of the filter group using ml-auto:
               that right-aligns the filters while they share the top row, but
               leaves them left-aligned with everything else once they wrap. */}
-            <nav className="flex gap-1 self-stretch min-[1081px]:flex-1 max-[600px]:grid max-[600px]:grid-cols-4 max-[600px]:gap-0 max-[600px]:w-full">
+            <nav className="flex gap-1 self-stretch min-[1081px]:flex-1 max-[600px]:grid max-[600px]:grid-cols-[1.2fr_1.2fr_1.1fr_1.3fr_.7fr] max-[600px]:gap-0 max-[600px]:w-full">
               {navTab(
                 "Champions",
                 !onCommunityPage && (tab === "champions" || onChampionPage),
@@ -623,6 +623,14 @@ export default function App() {
               {navTab("Community", onCommunityPage, () => {
                 if (!onCommunityPage) navigate("/community/");
               })}
+              {/* A page of its own, outside this app */}
+              <a
+                href="/data/"
+                title="Download the data or use the API"
+                className="flex items-center max-[600px]:justify-center px-3.5 max-[600px]:px-1 max-[600px]:py-2.5 text-[13px] max-[360px]:text-[11px] font-semibold transition-colors text-lol-text hover:text-lol-gold-light"
+              >
+                API
+              </a>
             </nav>
             {/* The Community page reads its own totals and its own per-day
               series - neither takes a patch or a queue - so the filters sat

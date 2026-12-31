@@ -269,7 +269,7 @@ function keyCard(me) {
   const status = el("p", {
     textContent: me.key
       ? `Your key ends in ${me.key.key_hint}, made ${day(me.key.created_at)}. You've made ${me.calls_today.toLocaleString()} of 2,000 requests in the last 24 hours.`
-      : "You're approved. Create your key to start.",
+      : "You're approved. Create your key, then follow the API guide to use it.",
   });
   const create = button(me.key ? "Replace key" : "Create key", make, me.key ? "" : "main");
   return el(

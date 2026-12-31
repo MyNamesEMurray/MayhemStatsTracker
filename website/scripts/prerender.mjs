@@ -276,6 +276,7 @@ async function main() {
     { loc: `${SITE}/download/`, freq: "weekly", pri: "0.8" },
     { loc: `${SITE}/about/`, freq: "monthly", pri: "0.5" },
     { loc: `${SITE}/data/`, freq: "monthly", pri: "0.5" },
+    { loc: `${SITE}/data/api/`, freq: "monthly", pri: "0.5" },
     { loc: `${SITE}/data/terms/`, freq: "yearly", pri: "0.2" },
     { loc: `${SITE}/privacy/`, freq: "monthly", pri: "0.3" },
   ];

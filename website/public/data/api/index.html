@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ARAM Mayhem API Guide - MayhemStats</title>
+    <meta
+      name="description"
+      content="How to use the free MayhemStats API for ARAM Mayhem champion, augment, item and matchup stats, with a builder that writes the call for you."
+    />
+    <link rel="canonical" href="https://mayhemstats.com/data/api/" />
+    <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/fonts/inter.css" />
+    <link rel="icon" type="image/png" href="/icon.png" />
+    <link rel="stylesheet" href="/page.css" />
+    <link rel="stylesheet" href="/data/portal.css" />
+  </head>
+  <body>
+    <main>
+      <a class="back" href="/">← Back to the stats</a>
+      <nav class="tabs" aria-label="Data">
+        <a href="/data/">Downloads and access</a>
+        <a href="/data/api/" aria-current="page">API guide</a>
+      </nav>
+      <h1>API guide</h1>
+      <p>
+        The API gives you ARAM Mayhem totals as JSON: champions, augments, items and matchups for
+        each patch. It's free for non-commercial use, with credit to MayhemStats.
+      </p>
+
+      <h2 id="start">Get started</h2>
+      <ol>
+        <li><a href="/data/">Sign in with GitHub and request a key</a>. Any reason will do.</li>
+        <li>When it's approved, create your key and copy it. It's only shown once.</li>
+        <li>Build a call below, swap in your key and run it.</li>
+      </ol>
+
+      <h2 id="build">Build a call</h2>
+      <p>Pick what you want to see. The table shows real rows, and the code updates as you go.</p>
+      <div id="builder" class="card"><p>Loading…</p></div>
+      <noscript
+        ><p>The builder needs JavaScript. Everything it does is described below.</p></noscript
+      >
+
+      <h2 id="calls">How a call works</h2>
+      <p>Every call is a <code>GET</code> to this address, followed by an endpoint:</p>
+      <pre><code>https://lmzenzxbhotszvwsnhlm.supabase.co/functions/v1/data-api</code></pre>
+      <p>
+        Send your key in the <code>Authorization</code> header, never in the address. Keep it out of
+        web pages and public code, where anyone could use it as you. It's separate from the
+        contributor ID the tracker app uploads games with, which the API never returns.
+      </p>
+      <pre><code>Authorization: Bearer YOUR_KEY</code></pre>
+
+      <h3>Endpoints</h3>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>One row for</th>
+              <th>You can filter by</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/totals/champions</code></td>
+              <td>Each champion</td>
+              <td><code>champion_id</code></td>
+            </tr>
+            <tr>
+              <td><code>/totals/augments</code></td>
+              <td>Each augment, across all champions</td>
+              <td><code>augment_id</code></td>
+            </tr>
+            <tr>
+              <td><code>/totals/champion-augments</code></td>
+              <td>Each augment on each champion</td>
+              <td><code>champion_id</code>, <code>augment_id</code></td>
+            </tr>
+            <tr>
+              <td><code>/totals/champion-items</code></td>
+              <td>Each item a champion finished games with</td>
+              <td><code>champion_id</code>, <code>item_id</code></td>
+            </tr>
+            <tr>
+              <td><code>/totals/matchups</code></td>
+              <td>Each champion against each opponent</td>
+              <td><code>champion_id</code>, <code>opponent_id</code></td>
+            </tr>
+            <tr>
+              <td><code>/matches/REQUEST_ID</code></td>
+              <td>Each match in <a href="#matches">your approved request</a></td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Options for totals</h3>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Option</th>
+              <th>What it does</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>patch</code></td>
+              <td>Required. One patch, like <code>26.24</code></td>
+            </tr>
+            <tr>
+              <td><code>columns</code></td>
+              <td>
+                Only these columns, in this order: <code>columns=champion_id,games,wins</code>.
+                Leave it out for all of them
+              </td>
+            </tr>
+            <tr>
+              <td><code>champion_id</code> and other IDs</td>
+              <td>Only rows for that ID</td>
+            </tr>
+            <tr>
+              <td><code>limit</code></td>
+              <td>Rows per call, 1 to 1,000. Normally 1,000</td>
+            </tr>
+            <tr>
+              <td><code>offset</code></td>
+              <td>Where to start. See <a href="#pages">getting every row</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="response">What comes back</h2>
+      <pre><code>{
+  "data": [
+    { "champion_id": 103, "games": 1520, "wins": 790 }
+  ],
+  "next_offset": null
+}</code></pre>
+      <p>
+        Values are totals, not averages or rates. For a win rate, divide <code>wins</code> by
+        <code>games</code> or <code>picks</code>. For average damage, divide <code>damage</code> the
+        same way.
+      </p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Column</th>
+              <th>Meaning</th>
+            </tr>
+          </thead>
+          <tbody id="columns">
+            <tr>
+              <td><code>patch</code>, <code>queue_id</code></td>
+              <td>The patch, and 2400 for ARAM Mayhem</td>
+            </tr>
+            <tr>
+              <td><code>champion_id</code>, <code>opponent_id</code></td>
+              <td>Riot's champion number. The opponent is a champion on the other team</td>
+            </tr>
+            <tr>
+              <td><code>augment_id</code>, <code>item_id</code></td>
+              <td>The game's own augment and item numbers</td>
+            </tr>
+            <tr>
+              <td><code>games</code>, <code>picks</code></td>
+              <td>How many times it was played, taken, or held at the end</td>
+            </tr>
+            <tr>
+              <td><code>wins</code></td>
+              <td>How many of those were won</td>
+            </tr>
+            <tr>
+              <td><code>kills</code>, <code>deaths</code>, <code>assists</code></td>
+              <td>Added up over those games</td>
+            </tr>
+            <tr>
+              <td><code>damage</code>, <code>damage_taken</code>, <code>heal</code></td>
+              <td>Damage to champions, damage taken, and healing</td>
+            </tr>
+            <tr>
+              <td><code>gold</code>, <code>pentas</code></td>
+              <td>Gold earned, and pentakills</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        To turn IDs into names, use Riot's
+        <a href="https://developer.riotgames.com/docs/lol#data-dragon_champions">Data Dragon</a>
+        for champions (match on <code>key</code>) and items, and
+        <a
+          href="https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/cherry-augments.json"
+          >CommunityDragon</a
+        >
+        for augments.
+      </p>
+
+      <h2 id="pages">Getting every row</h2>
+      <p>
+        A call returns up to 1,000 rows. If <code>next_offset</code> has a number, there may be
+        more: make the same call again with <code>offset</code> set to it, until it's
+        <code>null</code>. The builder's JavaScript and Python do this for you.
+      </p>
+
+      <h2 id="matches">Match records</h2>
+      <p>
+        These are for approved requests only. <a href="/data/">Ask for them on the data page</a>,
+        which shows the address to use once you're approved. They come 200 at a time: if
+        <code>next_after</code> has a value, call again with <code>?after=</code> set to it.
+      </p>
+      <pre><code>{
+  "match_id": "7c0e…",
+  "patch": "26.24",
+  "minutes": 18,
+  "players": [
+    {
+      "team": 1, "champion_id": 103, "win": true,
+      "kills": 14, "deaths": 9, "assists": 22, "gold": 18400,
+      "items": [6655, 3020, 4645], "augments": [1030, 2132]
+    }
+  ]
+}</code></pre>
+      <p>
+        The real thing has all ten players. Match IDs are random and different for every request, so
+        they can't be looked up in the game.
+      </p>
+
+      <h2 id="limits">Limits and errors</h2>
+      <p>
+        Each account can make 60 calls a minute and 2,000 in 24 hours. The numbers behind the totals
+        change every three hours at most, so save what you fetch rather than asking again.
+      </p>
+      <p>When something's wrong, you get an <code>error</code> message that says what.</p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Status</th>
+              <th>Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>400</code></td>
+              <td>An option is missing or misspelled</td>
+            </tr>
+            <tr>
+              <td><code>401</code></td>
+              <td>The key is missing, wrong or was replaced</td>
+            </tr>
+            <tr>
+              <td><code>403</code></td>
+              <td>The account isn't approved, or needs to agree to new terms</td>
+            </tr>
+            <tr>
+              <td><code>404</code></td>
+              <td>No such endpoint, or no approved request with that ID</td>
+            </tr>
+            <tr>
+              <td><code>429</code></td>
+              <td>Too many calls. Wait for the seconds in the <code>Retry-After</code> header</td>
+            </tr>
+            <tr>
+              <td><code>500</code></td>
+              <td>Our problem. Try again in a minute</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <footer>
+        <p>
+          MayhemStats isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot
+          Games or anyone officially involved in producing or managing League of Legends. League of
+          Legends and Riot Games are trademarks or registered trademarks of Riot Games, Inc.
+        </p>
+        <p>
+          <a href="/">Stats</a> · <a href="/data/">Data and access</a> ·
+          <a href="/data/terms/">Data terms</a> · <a href="/privacy/">Privacy</a>
+        </p>
+      </footer>
+    </main>
+    <script type="module" src="/data/api/builder.js"></script>
+  </body>
+</html>

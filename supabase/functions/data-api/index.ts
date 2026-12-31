@@ -1,26 +1,17 @@
-// The MayhemStats data API. Documented for its users at mayhemstats.com/data/.
+// The MayhemStats data API. Documented for its users at mayhemstats.com/data/api/.
 //
-//   GET /totals/<table>?patch=26.24&offset=0   any approved key
+//   GET /totals/<table>?patch=26.24            any approved key
 //   GET /matches/<request id>?after=<match id>  the key of whoever was approved
 //
 // The key goes in the Authorization header, never the URL, where it would end
 // up in logs. Every call is checked, rate limited and logged in one step by
 // data_api_authorize().
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { PATCH_RE, TERMS_VERSION, UUID_RE } from "../data-portal/validate.ts";
+import { TERMS_VERSION, UUID_RE } from "../data-portal/validate.ts";
+import { parseTotals, TABLES } from "./query.ts";
 
 const QUEUE_ID_MAYHEM = 2400;
-const PAGE = 1000;
 const MATCH_PAGE = 200;
-
-// Each view with a unique key to page along
-const TOTALS: Record<string, { view: string; order: string[] }> = {
-  champions: { view: "champion_stats", order: ["champion_id"] },
-  augments: { view: "augment_totals", order: ["augment_id"] },
-  "champion-augments": { view: "augment_stats", order: ["augment_id", "champion_id"] },
-  "champion-items": { view: "item_stats", order: ["champion_id", "item_id"] },
-  matchups: { view: "champion_matchups", order: ["champion_id", "opponent_id"] },
-};
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -49,22 +40,16 @@ Deno.serve(async (req: Request) => {
     .replace(/^(\/functions\/v1)?\/data-api/, "")
     .split("/")
     .filter(Boolean);
-  const table = kind === "totals" && Object.hasOwn(TOTALS, name ?? "") ? TOTALS[name] : null;
+  const isTotals = kind === "totals" && Object.hasOwn(TABLES, name ?? "");
   const isMatches = kind === "matches" && UUID_RE.test(name ?? "");
-  if ((!table && !isMatches) || extra.length > 0) {
-    return json({ error: "Unknown endpoint. See https://mayhemstats.com/data/" }, 404);
+  if ((!isTotals && !isMatches) || extra.length > 0) {
+    return json({ error: "Unknown endpoint. See https://mayhemstats.com/data/api/" }, 404);
   }
 
   // Checked before the key is, so a malformed call doesn't use up the limit
-  const patch = url.searchParams.get("patch") ?? "";
-  const offset = Number(url.searchParams.get("offset") ?? 0);
+  const query = isTotals ? parseTotals(name, url.searchParams) : null;
+  if (query && "error" in query) return json({ error: query.error }, 400);
   const after = url.searchParams.get("after");
-  if (table && !PATCH_RE.test(patch)) {
-    return json({ error: "Add a patch, for example ?patch=26.24" }, 400);
-  }
-  if (!Number.isInteger(offset) || offset < 0 || offset > 1_000_000) {
-    return json({ error: "offset must be a whole number" }, 400);
-  }
   if (after !== null && !UUID_RE.test(after))
     return json({ error: "after must be a match_id" }, 400);
 
@@ -85,7 +70,7 @@ Deno.serve(async (req: Request) => {
 
   const auth = await supabase.rpc("data_api_authorize", {
     p_hash: hash,
-    p_endpoint: isMatches ? `matches/${name}` : `totals/${name}/${patch}`,
+    p_endpoint: query ? `totals/${name}/${query.patch}` : `matches/${name}`,
     p_terms: TERMS_VERSION,
   });
   if (auth.error) return failed("authorize", auth.error);
@@ -109,16 +94,20 @@ Deno.serve(async (req: Request) => {
       return json({ error: "This account can't use the data API." }, 403);
   }
 
-  if (table) {
-    let query = supabase
-      .from(table.view)
-      .select("*")
-      .eq("patch", patch)
+  if (query) {
+    let rows = supabase
+      .from(query.view)
+      .select(query.columns.join(","))
+      .eq("patch", query.patch)
       .eq("queue_id", QUEUE_ID_MAYHEM);
-    for (const column of table.order) query = query.order(column);
-    const { data, error } = await query.range(offset, offset + PAGE - 1);
+    for (const [column, id] of query.filters) rows = rows.eq(column, id);
+    for (const column of query.keys) rows = rows.order(column);
+    const { data, error } = await rows.range(query.offset, query.offset + query.limit - 1);
     if (error) return failed("totals", error);
-    return json({ data, next_offset: data.length === PAGE ? offset + PAGE : null });
+    return json({
+      data,
+      next_offset: data.length === query.limit ? query.offset + query.limit : null,
+    });
   }
 
   const page = await supabase.rpc("data_request_page", {

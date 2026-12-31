@@ -19,6 +19,10 @@
   <body>
     <main>
       <a class="back" href="/">← Back to the stats</a>
+      <nav class="tabs" aria-label="Data">
+        <a href="/data/" aria-current="page">Downloads and access</a>
+        <a href="/data/api/">API guide</a>
+      </nav>
       <h1>ARAM Mayhem data</h1>
       <p>
         Everything here is free for non-commercial use, with credit to MayhemStats. Paid tools and
@@ -45,54 +49,18 @@
         </p></noscript
       >
 
+      <h2 id="contributor-id">Your API key isn't your contributor ID</h2>
+      <p>
+        If you share games from the MayhemStats Tracker app, it uploads them under a random
+        contributor ID made on your computer. The two are completely separate. We never link an API
+        account to a contributor ID, and you don't need one to have the other. Contributor IDs are
+        never in the downloads, the API or match records.
+      </p>
+
       <h2 id="api">Using the API</h2>
       <p>
-        Once your key is approved, send it in the <code>Authorization</code> header. Each account
-        can make 60 requests a minute and 2,000 a day.
-      </p>
-      <pre><code>curl -H "Authorization: Bearer YOUR_KEY" \
-  "https://lmzenzxbhotszvwsnhlm.supabase.co/functions/v1/data-api/totals/champions?patch=26.24"</code></pre>
-      <div class="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Endpoint</th>
-              <th>What it returns</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>/totals/champions</code></td>
-              <td>Each champion</td>
-            </tr>
-            <tr>
-              <td><code>/totals/augments</code></td>
-              <td>Each augment, across all champions</td>
-            </tr>
-            <tr>
-              <td><code>/totals/champion-augments</code></td>
-              <td>Each augment on each champion</td>
-            </tr>
-            <tr>
-              <td><code>/totals/champion-items</code></td>
-              <td>Each item players finished the game with, on each champion</td>
-            </tr>
-            <tr>
-              <td><code>/totals/matchups</code></td>
-              <td>Each champion against each opponent</td>
-            </tr>
-            <tr>
-              <td><code>/matches/REQUEST_ID</code></td>
-              <td>The match records from your approved request</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p>
-        Totals need a <code>patch</code>. If a response has a <code>next_offset</code>, call again
-        with <code>offset</code> set to it. Match records work the same way with
-        <code>next_after</code> and <code>after</code>. Champions, augments and items are Riot's
-        numeric IDs, and values are totals rather than averages.
+        The <a href="/data/api/">API guide</a> explains every endpoint, and has a builder that shows
+        you real rows and writes the call for you. You can try it before you have a key.
       </p>
 
       <footer>

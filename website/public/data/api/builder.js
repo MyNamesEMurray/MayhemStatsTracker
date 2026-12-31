@@ -61,6 +61,11 @@ export function callUrl({ table, patch, champion, columns }) {
   return `${API}/totals/${table}?${parts.join("&")}`;
 }
 
+export function previewTotal(range) {
+  const value = range?.split("/")[1];
+  return value && /^\d+$/.test(value) ? Number(value) : null;
+}
+
 export function codeFor(language, url, manyPages) {
   if (language === "curl") return `curl -H "Authorization: Bearer YOUR_KEY" \\\n  "${url}"`;
   if (language === "python") {
@@ -78,7 +83,7 @@ while offset is not None:
     rows += page["data"]
     offset = page["next_offset"]
 
-print(len(rows), rows[0])`
+print(len(rows), rows[0] if rows else None)`
       : `import requests  # pip install requests
 
 url = "${url}"
@@ -86,7 +91,7 @@ response = requests.get(url, headers={"Authorization": "Bearer YOUR_KEY"})
 response.raise_for_status()
 rows = response.json()["data"]
 
-print(len(rows), rows[0])`;
+print(len(rows), rows[0] if rows else None)`;
   }
   return manyPages
     ? `// Node 18 or newer. Save as a .mjs file.
@@ -131,7 +136,7 @@ async function start(root) {
     columns: defaults("champions"),
     language: "curl",
   };
-  let total = 0;
+  let total = null;
   let latest = 0;
   let timer;
 
@@ -179,7 +184,7 @@ async function start(root) {
 
   function showCode() {
     const url = callUrl(state);
-    code.textContent = codeFor(state.language, url, total > PAGE);
+    code.textContent = codeFor(state.language, url, total == null || total > PAGE);
   }
 
   function showRows(rows) {
@@ -235,16 +240,21 @@ async function start(root) {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const rows = await res.json();
       if (mine !== latest) return;
-      total = Number(res.headers.get("content-range")?.split("/")[1]) || rows.length;
+      total = previewTotal(res.headers.get("content-range"));
       const calls = Math.max(1, Math.ceil(total / PAGE));
       state.rows = rows;
-      status.textContent = total
-        ? `${rows.length} sample rows of ${total.toLocaleString()}. Getting them all takes ${calls} ${calls === 1 ? "call" : "calls"} with your key.`
-        : "No rows for this choice.";
+      status.textContent =
+        total == null
+          ? "Sample only. Total unknown. JavaScript and Python follow all pages."
+          : total
+            ? `${rows.length} sample rows of ${total.toLocaleString()}. Getting them all takes ${calls} ${calls === 1 ? "call" : "calls"} with your key.`
+            : "No rows for this choice.";
       showRows(rows);
       showCode();
     } catch {
-      if (mine === latest) status.textContent = "The preview didn't load. The code still works.";
+      if (mine === latest)
+        status.textContent =
+          "Preview unavailable. Call count unknown. JavaScript and Python follow all pages.";
     }
   }
 
@@ -293,7 +303,8 @@ async function start(root) {
   // Everything but the columns changes which rows there are
   function refresh() {
     state.rows = null;
-    total = 0;
+    latest++;
+    total = null;
     status.textContent = "Loading…";
     preview.replaceChildren();
     draw();

@@ -7,7 +7,7 @@
  * the header from website/src/App.tsx. Change them together. */
 
 :root {
-  --color-lol-gold-light: #f0e6d2;
+  --color-lol-gold-light: #f7f8ff;
   --hairline: color-mix(in srgb, var(--color-lol-border) 60%, transparent);
   --gold-edge: color-mix(in srgb, var(--color-lol-gold) 50%, transparent);
   --gold-wash: color-mix(in srgb, var(--color-lol-gold) 15%, transparent);
@@ -601,4 +601,280 @@ footer nav a:hover {
 }
 footer p {
   font-size: 12px;
+}
+
+.site .wrap {
+  min-height: 62px;
+}
+h1 {
+  font-size: 32px;
+  letter-spacing: -0.045em;
+}
+h2 {
+  font-size: 20px;
+  letter-spacing: -0.025em;
+}
+h3 {
+  font-size: 17px;
+}
+.tabs {
+  gap: 22px;
+  border-bottom: 1px solid var(--hairline);
+}
+.tabs a,
+.tabs a[aria-current] {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  font-size: 14px;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  padding: 11px 0;
+}
+.tabs a[aria-current] {
+  color: var(--color-lol-gold);
+  box-shadow: inset 0 -3px;
+}
+.access-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px;
+}
+.access-grid h2:first-child {
+  margin-top: 0;
+}
+.card {
+  border-radius: 15px;
+  padding: 20px;
+}
+.card p {
+  font-size: 14px;
+}
+.card h3,
+.card h2 {
+  color: var(--color-lol-text-bright);
+}
+.card.welcome {
+  background:
+    radial-gradient(ellipse at top right, #253856, transparent 70%), var(--color-lol-card);
+}
+.welcome h2 {
+  font-size: 23px;
+  margin: 8px 0;
+}
+.eyebrow {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-lol-gold);
+}
+.resource,
+.resource strong,
+.resource b {
+  display: block;
+}
+.resource {
+  color: var(--color-lol-text);
+}
+.resource:hover {
+  text-decoration: none;
+  border-color: var(--gold-edge);
+}
+.resource strong {
+  font-size: 16px;
+  color: var(--color-lol-text-bright);
+  margin-bottom: 5px;
+}
+.resource b {
+  color: var(--color-lol-gold);
+  margin-top: 8px;
+}
+.resource span,
+.available,
+.minor {
+  float: right;
+  font-weight: 600;
+  font-size: 12px;
+  color: #53dbab;
+}
+.minor {
+  color: var(--color-lol-text);
+}
+button.main,
+.button.gold {
+  background: #f2c67e;
+  color: #22190e;
+  font-weight: 700;
+}
+button.main:hover,
+.button.gold:hover {
+  background: #ffda98;
+  color: #22190e;
+}
+#sign-in button.main {
+  width: 100%;
+  min-height: 44px;
+  margin: 8px 0 12px;
+}
+#sign-in p {
+  font-size: 12px;
+}
+#identity {
+  margin-left: auto;
+  overflow-wrap: anywhere;
+}
+.welcome .masked {
+  font-size: 19px;
+  letter-spacing: 0.05em;
+  color: var(--color-lol-text-bright);
+  font-family: Consolas, monospace;
+}
+.key-actions {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0;
+}
+.key-actions > * {
+  flex: 1;
+  margin: 0;
+  padding: 9px 5px;
+}
+.usage .number {
+  font-size: 28px;
+  letter-spacing: -0.04em;
+  color: var(--color-lol-text-bright);
+}
+.usage progress {
+  display: block;
+  width: 100%;
+  height: 10px;
+  accent-color: #53dbab;
+}
+.usage-chart {
+  display: flex;
+  gap: 4px;
+  height: 76px;
+  align-items: end;
+  margin: 18px 0 6px;
+}
+.usage-chart meter {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  border: 0;
+  background: transparent;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+}
+.usage-chart meter::-webkit-meter-bar {
+  background: #1a2635;
+  border: none;
+}
+.usage-chart meter::-webkit-meter-optimum-value {
+  background: #6096bb;
+}
+.usage-chart meter:last-child::-webkit-meter-optimum-value {
+  background: #edbf71;
+}
+.axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 16px;
+}
+.requests {
+  max-width: 780px;
+}
+details summary {
+  cursor: pointer;
+  color: var(--color-lol-gold);
+  font-weight: 600;
+}
+details[open] summary {
+  margin-bottom: 14px;
+}
+.new-request,
+.account-options {
+  margin: 16px 0;
+}
+.danger,
+.local-error {
+  color: #ff989d;
+}
+.local-error {
+  padding: 10px;
+  border-left: 3px solid;
+}
+.account-options {
+  padding: 16px 0;
+  border-block: 1px solid var(--hairline);
+}
+@media (max-width: 700px) {
+  .wrap {
+    padding-inline: 16px;
+  }
+  .access-grid {
+    display: block;
+  }
+  .card {
+    padding: 17px;
+  }
+  .site .wrap {
+    column-gap: 6px;
+  }
+  .site nav {
+    position: fixed;
+    inset: auto 0 0;
+    display: flex;
+    justify-content: space-around;
+    background: #0e1622;
+    border-top: 1px solid var(--color-lol-border);
+    z-index: 40;
+    padding-bottom: env(safe-area-inset-bottom);
+    gap: 0;
+  }
+  body {
+    padding-bottom: calc(70px + env(safe-area-inset-bottom));
+  }
+  html {
+    scroll-padding-bottom: calc(70px + env(safe-area-inset-bottom));
+  }
+  .site nav a {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    font-size: clamp(9px, 2.8vw, 12px);
+    height: 64px;
+    padding: 0;
+    width: 20%;
+  }
+  .site nav a[aria-current] {
+    color: var(--color-lol-gold);
+    box-shadow: none;
+  }
+  .site nav a::before {
+    content: "";
+    height: 20px;
+    width: 20px;
+    background: currentColor;
+    mask: var(--symbol) center/contain no-repeat;
+  }
+  .site nav a:nth-child(1) {
+    --symbol: url(/nav/trophy.svg);
+  }
+  .site nav a:nth-child(2) {
+    --symbol: url(/nav/gem.svg);
+  }
+  .site nav a:nth-child(3) {
+    --symbol: url(/nav/compare.svg);
+  }
+  .site nav a:nth-child(4) {
+    --symbol: url(/nav/users.svg);
+  }
+  .site nav a:nth-child(5) {
+    --symbol: url(/nav/code.svg);
+  }
 }

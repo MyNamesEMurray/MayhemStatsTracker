@@ -7,6 +7,8 @@ import {
   TERMS_VERSION,
 } from "../supabase/functions/data-portal/validate.ts";
 
+import { hourlyCalls } from "../supabase/functions/data-portal/usage.ts";
+
 const valid = {
   kind: "matches",
   use_type: "research",
@@ -98,4 +100,19 @@ it("the terms page shows the version people agree to", () => {
     "utf8",
   );
   assert.ok(page.includes(`Version ${TERMS_VERSION}`));
+});
+
+describe("rolling API usage", () => {
+  const now = Date.UTC(2026, 11, 31, 16, 15);
+  const ago = (ms: number) => ({ at: new Date(now - ms).toISOString() });
+  it("groups calls by elapsed hours including the second page", () => {
+    const calls = [...Array(1000).fill(ago(0)), ago(3_600_000), ago(86_399_999)];
+    assert.deepEqual(hourlyCalls(calls, 1002, now), [1, ...Array(21).fill(0), 1, 1000]);
+  });
+  it("omits partial or invalid data", () => {
+    assert.equal(hourlyCalls([], 1, now), null);
+    assert.equal(hourlyCalls([ago(86_400_000)], 1, now), null);
+    assert.equal(hourlyCalls([{ at: "invalid" }], 1, now), null);
+    assert.deepEqual(hourlyCalls([], 0, now), Array(24).fill(0));
+  });
 });

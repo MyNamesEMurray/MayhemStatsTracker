@@ -10,6 +10,7 @@ import {
 } from "../../../src/shared/augment-descriptions.ts";
 
 export interface ChampionInfo {
+  key?: string;
   name: string;
   // Riot's own classes from Data Dragon, primary first. A champion carries one
   // or two of Fighter, Tank, Mage, Assassin, Support, Marksman.
@@ -59,7 +60,7 @@ async function getJson(url: string): Promise<any> {
 }
 
 export async function loadChampionData(): Promise<ChampionData> {
-  const cached = readCache<ChampionData>("champion-data-v2");
+  const cached = readCache<ChampionData>("champion-data-v3");
   if (cached) return cached;
 
   const versions = (await getJson(
@@ -71,12 +72,12 @@ export async function loadChampionData(): Promise<ChampionData> {
 
   const out: ChampionData = {};
   for (const champ of Object.values<any>(data.data ?? {})) {
-    out[parseInt(champ.key)] = { name: champ.name, tags: champ.tags ?? [] };
+    out[parseInt(champ.key)] = { name: champ.name, key: champ.id, tags: champ.tags ?? [] };
   }
   // Names are what every row and URL is built from; a list with none in it is a
   // failed load and is not worth keeping for a day
   if (Object.keys(out).length === 0) throw new Error("champion list was empty");
-  writeCache("champion-data-v2", out);
+  writeCache("champion-data-v3", out);
   return out;
 }
 

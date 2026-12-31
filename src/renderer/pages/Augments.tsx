@@ -165,17 +165,8 @@ export default function Augments() {
         tiers,
         totalSlots,
         name: (id) => getAugmentName(augmentData, id),
-        expander: (a) => (
-          <span
-            className={`inline-block transition-transform ${
-              expanded.has(a.augment_id) ? "rotate-90" : ""
-            }`}
-          >
-            ▶
-          </span>
-        ),
       }),
-    [tiers, totalSlots, augmentData, expanded],
+    [tiers, totalSlots, augmentData],
   );
 
   const sorted = useMemo(() => {
@@ -254,6 +245,7 @@ export default function Augments() {
         columns={columns}
         rows={sorted}
         rowKey={(a) => a.augment_id}
+        isExpanded={(a) => expanded.has(a.augment_id)}
         onRowClick={(a) => toggleExpand(a.augment_id)}
         sort={sort}
         onSort={toggle}
@@ -264,7 +256,10 @@ export default function Augments() {
         empty="No augments found"
         renderAfterRow={(a) =>
           expanded.has(a.augment_id) ? (
-            <tr className="board-expansion border-t border-lol-border/30 bg-lol-dark/40">
+            <tr
+              id={"augment-details-" + a.augment_id}
+              className="board-expansion border-t border-lol-border/30 bg-lol-dark/40"
+            >
               <td colSpan={columns.length} className="px-4 py-3 space-y-4">
                 {source === "community" && (
                   <div>

@@ -428,7 +428,7 @@ export default function Settings() {
   if (loading) return null;
 
   return (
-    <div className="max-w-[1400px] grid min-[861px]:grid-cols-2 gap-4 items-start">
+    <div className="max-w-[1400px] grid min-[1160px]:grid-cols-2 gap-4 items-start">
       <div className="flex flex-col gap-4">
         <Panel label="General">
           <SettingRow

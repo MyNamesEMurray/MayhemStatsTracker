@@ -1,3 +1,4 @@
+import { splashBackground } from "../../../src/shared/cdn";
 import { useEffect, useMemo, useState } from "react";
 import { LABEL, PANEL } from "../../../src/shared/ui/primitives.tsx";
 import type {
@@ -68,6 +69,7 @@ export default function ChampionDetail({
   itemRows,
   purchaseRows,
   matchupRows,
+  onRetryMatchups,
   filters,
   minGames = 0,
   championData,
@@ -81,7 +83,8 @@ export default function ChampionDetail({
   augmentRows: AugmentStatRow[];
   itemRows: ItemStatRow[];
   purchaseRows: ItemPurchaseRow[];
-  matchupRows: MatchupStatRow[];
+  matchupRows: MatchupStatRow[] | null;
+  onRetryMatchups: () => Promise<void>;
   filters: Filters;
   minGames?: number;
   championData: ChampionData;
@@ -91,6 +94,10 @@ export default function ChampionDetail({
   onCompare: () => void;
   onSelectChampion?: (championId: number) => void;
 }) {
+  const sections = ["Build", "Augments", "Matchups", "Items"] as const;
+  const [section, setSection] = useState<(typeof sections)[number]>("Build");
+  const [bestGroup, setBestGroup] = useState(RARITIES[0].key);
+  const [retrying, setRetrying] = useState(false);
   const [itemData, setItemData] = useState<ItemData>({});
   const [itemSearch, setItemSearch] = useState("");
   const [showComponents, setShowComponents] = useState(false);
@@ -126,7 +133,7 @@ export default function ChampionDetail({
   // Matchups answer to the same patch and queue filters as everything else on
   // the page, and the panel sums whatever survives them.
   const matchups = useMemo(
-    () => matchupRows.filter((r) => rowMatches(r, filters)),
+    () => (matchupRows ?? []).filter((r) => rowMatches(r, filters)),
     [matchupRows, filters],
   );
 
@@ -248,7 +255,10 @@ export default function ChampionDetail({
       </div>
 
       {/* Hero */}
-      <div className={`${PANEL} p-5`}>
+      <div
+        style={splashBackground(championData[championId]?.key)}
+        className={`${PANEL} art-panel champion-banner p-5`}
+      >
         <div className="flex flex-wrap items-center gap-4">
           <span className="rounded-[14px] ring-2 ring-lol-gold/40 shrink-0 leading-none">
             <ChampionIcon championId={championId} size={64} />
@@ -275,300 +285,355 @@ export default function ChampionDetail({
         </div>
       </div>
 
-      {/* Who this champion beats, and who beats it */}
-      <MatchupPanel
-        championId={championId}
-        rows={matchups}
-        championName={(id) => getChampionName(championData, id)}
-        href={(id) => `/champion/${championSlug(getChampionName(championData, id))}/`}
-        onSelect={onSelectChampion}
-      />
-
-      {/* Core build + best augments */}
-      <div className="grid grid-cols-1 min-[981px]:grid-cols-[1fr_2fr] gap-4">
-        <div className={`${PANEL} p-5`}>
-          <h2 className={`${LABEL} mb-3`}>Core build</h2>
-          {coreBuild.length === 0 ? (
-            <p className="text-sm text-lol-text">
-              No item has a winning record over {ITEM_MIN_GAMES}+ games yet.
-            </p>
-          ) : (
-            <div className="flex flex-wrap gap-3.5">
-              {coreBuild.map((i) => {
-                const wr = i.picks > 0 ? ((i.wins / i.picks) * 100).toFixed(0) : "0";
-                const low = i.picks < 20;
-                return (
-                  <div
-                    key={i.item_id}
-                    className="flex flex-col items-center w-[52px]"
-                    title={`${getItemName(itemData, i.item_id)} - ${formatWhole(i.picks)} games`}
-                  >
-                    <span className="rounded-md overflow-hidden leading-none">
-                      <ItemIcon itemData={itemData} itemId={i.item_id} size={44} />
-                    </span>
-                    <span
-                      className={`text-xs mt-1 ${low ? "text-lol-text" : "text-lol-text-bright"}`}
-                    >
-                      {wr}%{low ? "*" : ""}
-                    </span>
-                    <span className="text-[10px] text-lol-text">{formatWhole(i.picks)} g</span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        <div className={`${PANEL} p-5`}>
-          <h2 className={`${LABEL} mb-3`}>Best augments</h2>
-          <div className="g3 grid grid-cols-1 min-[701px]:grid-cols-3 gap-x-6 gap-y-5">
-            {augmentsByRarity.map((r) => (
-              <div key={r.key}>
-                <p className={`text-[11px] uppercase tracking-[.08em] mb-2 ${r.color}`}>
-                  {r.label}
+      <nav aria-label="Champion sections" className="detail-tabs">
+        {sections.map((label) => (
+          <button key={label} aria-pressed={label === section} onClick={() => setSection(label)}>
+            {label}
+          </button>
+        ))}
+      </nav>
+      {section === "Matchups" &&
+        (matchupRows === null ? (
+          <div role="alert" className="p-5 bg-lol-card rounded-xl">
+            Matchups unavailable.{" "}
+            <button
+              className="text-lol-gold"
+              disabled={retrying}
+              onClick={async () => {
+                setRetrying(true);
+                try {
+                  await onRetryMatchups();
+                } catch {
+                  /* Keep the error and retry button visible. */
+                } finally {
+                  setRetrying(false);
+                }
+              }}
+            >
+              {retrying ? "Retrying…" : "Retry matchups"}
+            </button>
+          </div>
+        ) : (
+          <MatchupPanel
+            championId={championId}
+            rows={matchups}
+            championName={(id) => getChampionName(championData, id)}
+            href={(id) => `/champion/${championSlug(getChampionName(championData, id))}/`}
+            onSelect={onSelectChampion}
+          />
+        ))}
+      {section === "Build" && (
+        <>
+          {/* Core build + best augments */}
+          <div className="grid grid-cols-1 min-[981px]:grid-cols-[1fr_2fr] gap-4">
+            <div className={`${PANEL} p-5`}>
+              <h2 className={`${LABEL} mb-3`}>Core build</h2>
+              {coreBuild.length === 0 ? (
+                <p className="text-sm text-lol-text">
+                  No item has a winning record over {ITEM_MIN_GAMES}+ games yet.
                 </p>
-                {r.best.length === 0 ? (
-                  <p className="text-xs text-lol-text">Nothing winning yet</p>
-                ) : (
-                  <div className="space-y-3">
-                    {r.best.map((a) => (
-                      <div key={a.augment_id} className="flex items-center gap-2.5">
-                        <AugmentIcon augmentId={a.augment_id} size={30} />
-                        <div className="flex-1 min-w-0">
-                          <p
-                            className={`text-[13px] truncate leading-tight ${r.color}`}
-                            title={getAugmentName(augmentData, a.augment_id)}
-                          >
-                            {getAugmentName(augmentData, a.augment_id)}
-                          </p>
-                          <div className="flex items-center gap-2 mt-1">
-                            <div className="flex-1 max-w-44">
-                              <WinRateBar wins={a.wins} total={a.picks} />
-                            </div>
-                            <span className="text-[11px] text-lol-text shrink-0 w-12">
-                              {formatWhole(a.picks)} g
-                            </span>
-                          </div>
-                        </div>
+              ) : (
+                <div className="core-items flex flex-wrap gap-3.5">
+                  {coreBuild.map((i) => {
+                    const wr = i.picks > 0 ? ((i.wins / i.picks) * 100).toFixed(0) : "0";
+                    const low = i.picks < 20;
+                    return (
+                      <div
+                        key={i.item_id}
+                        className="flex flex-col items-center w-[52px]"
+                        title={`${getItemName(itemData, i.item_id)} - ${formatWhole(i.picks)} games`}
+                      >
+                        <span className="rounded-md overflow-hidden leading-none">
+                          <ItemIcon itemData={itemData} itemId={i.item_id} size={44} />
+                        </span>
+                        <span
+                          className={`text-xs mt-1 ${low ? "text-lol-text" : "text-lol-text-bright"}`}
+                        >
+                          {wr}%{low ? "*" : ""}
+                        </span>
+                        <span className="text-[10px] text-lol-text">{formatWhole(i.picks)} g</span>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Typical build path - from live build-order tracking; hidden until
-          tracked games exist for this champion */}
-      {buildPath.length >= 2 && (
-        <div className={`${PANEL} p-5`}>
-          <div className="flex items-baseline gap-2.5 mb-3">
-            <h2 className={LABEL}>Typical build path</h2>
-            <span className="text-[11px] text-lol-text">
-              purchase order recorded live by MayhemStats Tracker players
-            </span>
-          </div>
-          <div className="flex flex-wrap items-start gap-x-2 gap-y-3">
-            {buildPath.map((e, i) => {
-              const wr = e.picks > 0 ? ((e.wins / e.picks) * 100).toFixed(0) : "0";
-              const low = e.picks < 20;
-              return (
-                <div key={e.item_id} className="flex items-center gap-x-2">
-                  {/* Hidden on narrow screens, where wrapping would leave a
-                      row starting with an arrow */}
-                  {i > 0 && (
-                    <span className="hidden min-[701px]:inline text-lol-text/50 text-sm mb-5">
-                      →
-                    </span>
-                  )}
-                  <div
-                    className="flex flex-col items-center w-[56px]"
-                    title={`${getItemName(itemData, e.item_id)} - ${ordinal(i + 1)} item, bought in ${formatWhole(e.picks)} tracked games`}
-                  >
-                    <span className="rounded-md overflow-hidden leading-none">
-                      <ItemIcon itemData={itemData} itemId={e.item_id} size={40} />
-                    </span>
-                    <span className="text-[11px] text-lol-gold mt-1">{ordinal(i + 1)}</span>
-                    <span
-                      className={`text-[10px] ${low ? "text-lol-text" : "text-lol-text-bright"}`}
-                    >
-                      {wr}%{low ? "*" : ""} · {formatWhole(e.picks)} g
-                    </span>
-                  </div>
+                    );
+                  })}
                 </div>
-              );
-            })}
+              )}
+            </div>
+
+            <div className={`${PANEL} p-5`}>
+              <h2 className={`${LABEL} mb-3`}>
+                Best augments{" "}
+                <button
+                  className="float-right text-lol-gold normal-case"
+                  onClick={() => setSection("Augments")}
+                >
+                  View all →
+                </button>
+              </h2>
+              <div className="best-filter">
+                {RARITIES.map((r) => (
+                  <button
+                    key={r.key}
+                    aria-pressed={r.key === bestGroup}
+                    className={r.color}
+                    onClick={() => setBestGroup(r.key)}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+              <div className="g3 grid grid-cols-1 min-[701px]:grid-cols-3 gap-x-6 gap-y-5">
+                {augmentsByRarity.map((r) => (
+                  <div key={r.key} className={bestGroup === r.key ? "" : "max-[700px]:hidden"}>
+                    <p
+                      className={`max-[700px]:hidden text-[11px] uppercase tracking-[.08em] mb-2 ${r.color}`}
+                    >
+                      {r.label}
+                    </p>
+                    {r.best.length === 0 ? (
+                      <p className="text-xs text-lol-text">Nothing winning yet</p>
+                    ) : (
+                      <div className="space-y-3">
+                        {r.best.map((a) => (
+                          <div key={a.augment_id} className="flex items-center gap-2.5">
+                            <AugmentIcon augmentId={a.augment_id} size={30} />
+                            <div className="flex-1 min-w-0">
+                              <p
+                                className={`text-[13px] truncate leading-tight ${r.color}`}
+                                title={getAugmentName(augmentData, a.augment_id)}
+                              >
+                                {getAugmentName(augmentData, a.augment_id)}
+                              </p>
+                              <div className="flex items-center gap-2 mt-1">
+                                <div className="flex-1 max-w-44">
+                                  <WinRateBar wins={a.wins} total={a.picks} />
+                                </div>
+                                <span className="text-[11px] text-lol-text shrink-0 w-12">
+                                  {formatWhole(a.picks)} g
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
-        </div>
+
+          {/* Typical build path - from live build-order tracking; hidden until
+          tracked games exist for this champion */}
+          {buildPath.length >= 2 && (
+            <div className={`${PANEL} p-5`}>
+              <div className="flex items-baseline gap-2.5 mb-3">
+                <h2 className={LABEL}>Typical build path</h2>
+                <span className="text-[11px] text-lol-text">
+                  purchase order recorded live by MayhemStats Tracker players
+                </span>
+              </div>
+              <div className="flex flex-wrap items-start gap-x-2 gap-y-3">
+                {buildPath.map((e, i) => {
+                  const wr = e.picks > 0 ? ((e.wins / e.picks) * 100).toFixed(0) : "0";
+                  const low = e.picks < 20;
+                  return (
+                    <div key={e.item_id} className="flex items-center gap-x-2">
+                      {/* Hidden on narrow screens, where wrapping would leave a
+                      row starting with an arrow */}
+                      {i > 0 && (
+                        <span className="hidden min-[701px]:inline text-lol-text/50 text-sm mb-5">
+                          →
+                        </span>
+                      )}
+                      <div
+                        className="flex flex-col items-center w-[56px]"
+                        title={`${getItemName(itemData, e.item_id)} - ${ordinal(i + 1)} item, bought in ${formatWhole(e.picks)} tracked games`}
+                      >
+                        <span className="rounded-md overflow-hidden leading-none">
+                          <ItemIcon itemData={itemData} itemId={e.item_id} size={40} />
+                        </span>
+                        <span className="text-[11px] text-lol-gold mt-1">{ordinal(i + 1)}</span>
+                        <span
+                          className={`text-[10px] ${low ? "text-lol-text" : "text-lol-text-bright"}`}
+                        >
+                          {wr}%{low ? "*" : ""} · {formatWhole(e.picks)} g
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </>
       )}
-
-      {/* Full tables */}
-      <div className="grid grid-cols-1 min-[981px]:grid-cols-2 gap-4">
-        <div className={`${PANEL} overflow-hidden`}>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-4 pb-3">
-            <h2 className={LABEL}>All items</h2>
-            {hasComponents && (
-              <ToggleChip
-                active={showComponents}
-                onClick={() => setShowComponents((v) => !v)}
-                title="Components - Ruby Crystal, Boots, Recurve Bow - carry a win rate from sitting in an inventory, not from being built on purpose"
-              >
-                Components
-              </ToggleChip>
+      <div className="detail-lists">
+        {section === "Items" && (
+          <div className={`${PANEL} overflow-hidden`}>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-4 pb-3">
+              <h2 className={LABEL}>All items</h2>
+              {hasComponents && (
+                <ToggleChip
+                  active={showComponents}
+                  onClick={() => setShowComponents((v) => !v)}
+                  title="Components - Ruby Crystal, Boots, Recurve Bow - carry a win rate from sitting in an inventory, not from being built on purpose"
+                >
+                  Components
+                </ToggleChip>
+              )}
+              <div className="flex-1 min-w-[96px] sm:flex-none sm:w-[180px] sm:ml-auto">
+                <SearchField
+                  value={itemSearch}
+                  onChange={setItemSearch}
+                  placeholder="Search item..."
+                  clearable={false}
+                />
+              </div>
+            </div>
+            <table className="table-fixed w-full border-collapse">
+              <thead className="bg-lol-dark/50">
+                <tr>
+                  <SortHeader
+                    label="Item"
+                    field="name"
+                    naturalDir="asc"
+                    sort={itemSort.sort}
+                    onSort={itemSort.toggle}
+                    compact
+                    thClass={`px-2 sm:px-3 py-1.5 text-left ${LABEL}`}
+                  />
+                  <SortHeader
+                    label="Games"
+                    field="picks"
+                    sort={itemSort.sort}
+                    onSort={itemSort.toggle}
+                    compact
+                    thClass={`${COL_GAMES} px-1 sm:px-3 py-1.5 text-left whitespace-nowrap ${LABEL}`}
+                  />
+                  <SortHeader
+                    label="Score"
+                    field="score"
+                    title={SCORE_HINT}
+                    sort={itemSort.sort}
+                    onSort={itemSort.toggle}
+                    compact
+                    thClass={`${COL_SCORE} px-1 sm:px-3 py-1.5 text-left whitespace-nowrap ${LABEL}`}
+                  />
+                  <SortHeader
+                    label="Win rate"
+                    field="winRate"
+                    sort={itemSort.sort}
+                    onSort={itemSort.toggle}
+                    compact
+                    thClass={`${COL_RATE} px-2 sm:px-3 py-1.5 text-left whitespace-nowrap ${LABEL}`}
+                  />
+                </tr>
+              </thead>
+              <tbody>
+                {visibleItems.map((i) => (
+                  <tr key={i.item_id} className="border-t border-lol-border/50">
+                    <td className="px-2 sm:px-3 py-1.5">
+                      <ItemIcon itemData={itemData} itemId={i.item_id} size={24} showName wrap />
+                    </td>
+                    <td className="px-1 sm:px-3 py-1.5 text-[13px] text-lol-text-bright tabular-nums">
+                      {formatWhole(i.picks)}
+                    </td>
+                    <td className="px-1 sm:px-3 py-1.5">
+                      <ScoreCell wins={i.wins} total={i.picks} />
+                    </td>
+                    <td className="px-2 sm:px-3 py-1.5">
+                      <WinRateBar wins={i.wins} total={i.picks} meterFrom="sm" />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {visibleItems.length === 0 && (
+              <div className="py-6 text-center text-sm text-lol-text">
+                {items.length > 0 ? "No items match the current filters" : "No item data"}
+              </div>
             )}
-            <div className="flex-1 min-w-[96px] sm:flex-none sm:w-[180px] sm:ml-auto">
-              <SearchField
-                value={itemSearch}
-                onChange={setItemSearch}
-                placeholder="Search item..."
-                clearable={false}
-              />
-            </div>
           </div>
-          <table className="table-fixed w-full border-collapse">
-            <thead className="bg-lol-dark/50">
-              <tr>
-                <SortHeader
-                  label="Item"
-                  field="name"
-                  naturalDir="asc"
-                  sort={itemSort.sort}
-                  onSort={itemSort.toggle}
-                  compact
-                  thClass={`px-2 sm:px-3 py-1.5 text-left ${LABEL}`}
+        )}
+        {section === "Augments" && (
+          <div className={`${PANEL} overflow-hidden`}>
+            <div className="flex flex-wrap items-center gap-2 px-4 pt-4 pb-3">
+              <h2 className={LABEL}>All augments</h2>
+              <RarityFilter value={augRarity} onChange={setAugRarity} compact />
+              <div className="flex-1 min-w-[96px] sm:flex-none sm:w-[150px] sm:ml-auto">
+                <SearchField
+                  value={augSearch}
+                  onChange={setAugSearch}
+                  placeholder="Search..."
+                  clearable={false}
                 />
-                <SortHeader
-                  label="Games"
-                  field="picks"
-                  sort={itemSort.sort}
-                  onSort={itemSort.toggle}
-                  compact
-                  thClass={`${COL_GAMES} px-1 sm:px-3 py-1.5 text-left whitespace-nowrap ${LABEL}`}
-                />
-                <SortHeader
-                  label="Score"
-                  field="score"
-                  title={SCORE_HINT}
-                  sort={itemSort.sort}
-                  onSort={itemSort.toggle}
-                  compact
-                  thClass={`${COL_SCORE} px-1 sm:px-3 py-1.5 text-left whitespace-nowrap ${LABEL}`}
-                />
-                <SortHeader
-                  label="Win rate"
-                  field="winRate"
-                  sort={itemSort.sort}
-                  onSort={itemSort.toggle}
-                  compact
-                  thClass={`${COL_RATE} px-2 sm:px-3 py-1.5 text-left whitespace-nowrap ${LABEL}`}
-                />
-              </tr>
-            </thead>
-            <tbody>
-              {visibleItems.map((i) => (
-                <tr key={i.item_id} className="border-t border-lol-border/50">
-                  <td className="px-2 sm:px-3 py-1.5">
-                    <ItemIcon itemData={itemData} itemId={i.item_id} size={24} showName wrap />
-                  </td>
-                  <td className="px-1 sm:px-3 py-1.5 text-[13px] text-lol-text-bright tabular-nums">
-                    {formatWhole(i.picks)}
-                  </td>
-                  <td className="px-1 sm:px-3 py-1.5">
-                    <ScoreCell wins={i.wins} total={i.picks} />
-                  </td>
-                  <td className="px-2 sm:px-3 py-1.5">
-                    <WinRateBar wins={i.wins} total={i.picks} meterFrom="sm" />
-                  </td>
+              </div>
+            </div>
+            <table className="table-fixed w-full border-collapse">
+              <thead className="bg-lol-dark/50">
+                <tr>
+                  <SortHeader
+                    label="Augment"
+                    field="name"
+                    naturalDir="asc"
+                    sort={augSort.sort}
+                    onSort={augSort.toggle}
+                    compact
+                    thClass={`px-2 sm:px-3 py-1.5 text-left ${LABEL}`}
+                  />
+                  <SortHeader
+                    label="Picks"
+                    field="picks"
+                    sort={augSort.sort}
+                    onSort={augSort.toggle}
+                    compact
+                    thClass={`${COL_GAMES} px-1 sm:px-3 py-1.5 text-left whitespace-nowrap ${LABEL}`}
+                  />
+                  <SortHeader
+                    label="Score"
+                    field="score"
+                    title={SCORE_HINT}
+                    sort={augSort.sort}
+                    onSort={augSort.toggle}
+                    compact
+                    thClass={`${COL_SCORE} px-1 sm:px-3 py-1.5 text-left whitespace-nowrap ${LABEL}`}
+                  />
+                  <SortHeader
+                    label="Win rate"
+                    field="winRate"
+                    sort={augSort.sort}
+                    onSort={augSort.toggle}
+                    compact
+                    thClass={`${COL_RATE} px-2 sm:px-3 py-1.5 text-left whitespace-nowrap ${LABEL}`}
+                  />
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          {visibleItems.length === 0 && (
-            <div className="py-6 text-center text-sm text-lol-text">
-              {items.length > 0 ? "No items match the current filters" : "No item data"}
-            </div>
-          )}
-        </div>
-
-        <div className={`${PANEL} overflow-hidden`}>
-          <div className="flex flex-wrap items-center gap-2 px-4 pt-4 pb-3">
-            <h2 className={LABEL}>All augments</h2>
-            <RarityFilter value={augRarity} onChange={setAugRarity} compact />
-            <div className="flex-1 min-w-[96px] sm:flex-none sm:w-[150px] sm:ml-auto">
-              <SearchField
-                value={augSearch}
-                onChange={setAugSearch}
-                placeholder="Search..."
-                clearable={false}
-              />
-            </div>
+              </thead>
+              <tbody>
+                {visibleAugments.map((a) => (
+                  <tr key={a.augment_id} className="border-t border-lol-border/50">
+                    <td className="px-2 sm:px-3 py-1.5">
+                      <AugmentIcon augmentId={a.augment_id} size={24} showName wrap />
+                    </td>
+                    <td className="px-1 sm:px-3 py-1.5 text-[13px] text-lol-text-bright tabular-nums">
+                      {formatWhole(a.picks)}
+                    </td>
+                    <td className="px-1 sm:px-3 py-1.5">
+                      <ScoreCell wins={a.wins} total={a.picks} />
+                    </td>
+                    <td className="px-2 sm:px-3 py-1.5">
+                      <WinRateBar wins={a.wins} total={a.picks} meterFrom="sm" />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {visibleAugments.length === 0 && (
+              <div className="py-6 text-center text-sm text-lol-text">
+                {augments.length > 0 ? "No augments match the current filters" : "No augment data"}
+              </div>
+            )}
           </div>
-          <table className="table-fixed w-full border-collapse">
-            <thead className="bg-lol-dark/50">
-              <tr>
-                <SortHeader
-                  label="Augment"
-                  field="name"
-                  naturalDir="asc"
-                  sort={augSort.sort}
-                  onSort={augSort.toggle}
-                  compact
-                  thClass={`px-2 sm:px-3 py-1.5 text-left ${LABEL}`}
-                />
-                <SortHeader
-                  label="Picks"
-                  field="picks"
-                  sort={augSort.sort}
-                  onSort={augSort.toggle}
-                  compact
-                  thClass={`${COL_GAMES} px-1 sm:px-3 py-1.5 text-left whitespace-nowrap ${LABEL}`}
-                />
-                <SortHeader
-                  label="Score"
-                  field="score"
-                  title={SCORE_HINT}
-                  sort={augSort.sort}
-                  onSort={augSort.toggle}
-                  compact
-                  thClass={`${COL_SCORE} px-1 sm:px-3 py-1.5 text-left whitespace-nowrap ${LABEL}`}
-                />
-                <SortHeader
-                  label="Win rate"
-                  field="winRate"
-                  sort={augSort.sort}
-                  onSort={augSort.toggle}
-                  compact
-                  thClass={`${COL_RATE} px-2 sm:px-3 py-1.5 text-left whitespace-nowrap ${LABEL}`}
-                />
-              </tr>
-            </thead>
-            <tbody>
-              {visibleAugments.map((a) => (
-                <tr key={a.augment_id} className="border-t border-lol-border/50">
-                  <td className="px-2 sm:px-3 py-1.5">
-                    <AugmentIcon augmentId={a.augment_id} size={24} showName wrap />
-                  </td>
-                  <td className="px-1 sm:px-3 py-1.5 text-[13px] text-lol-text-bright tabular-nums">
-                    {formatWhole(a.picks)}
-                  </td>
-                  <td className="px-1 sm:px-3 py-1.5">
-                    <ScoreCell wins={a.wins} total={a.picks} />
-                  </td>
-                  <td className="px-2 sm:px-3 py-1.5">
-                    <WinRateBar wins={a.wins} total={a.picks} meterFrom="sm" />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {visibleAugments.length === 0 && (
-            <div className="py-6 text-center text-sm text-lol-text">
-              {augments.length > 0 ? "No augments match the current filters" : "No augment data"}
-            </div>
-          )}
-        </div>
+        )}
       </div>
 
       <p className="text-xs text-lol-text/70">

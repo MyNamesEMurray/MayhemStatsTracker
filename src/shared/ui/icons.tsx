@@ -228,3 +228,18 @@ export function ClearIcon(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+export function CompareIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M3 7h18l-4-4M21 17H3l4 4" />
+    </Icon>
+  );
+}
+export function GemIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M2 9l5-6h10l5 6-10 12zM2 9h20M12 21L8 9l4-6 4 6z" />
+    </Icon>
+  );
+}

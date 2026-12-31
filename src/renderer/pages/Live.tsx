@@ -430,7 +430,9 @@ function RarityColumn({
       </div>
       {ranked.length === 0 ? (
         <p className="px-3 py-4 text-xs text-lol-text">
-          No community games with this champion and rarity yet.
+          {rows.length
+            ? "All known options already taken."
+            : "No community games with this champion and rarity yet."}
         </p>
       ) : (
         <ul>

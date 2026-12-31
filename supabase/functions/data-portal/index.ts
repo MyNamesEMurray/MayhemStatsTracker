@@ -9,6 +9,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { decisionEmail, requestEmail, type GitHubProfile, type GitHubRepo } from "./email.ts";
 import { githubIdentity, parseRequest, TERMS_VERSION, UUID_RE } from "./validate.ts";
 
+import { hourlyCalls } from "./usage.ts";
+
 const MAX_REQUESTS_PER_DAY = 5;
 
 const CORS = {
@@ -220,6 +222,17 @@ Deno.serve(async (req: Request) => {
   const agreed = account.data.terms_version === TERMS_VERSION;
 
   if (action === "me") {
+    // Bound the rolling window once so concurrent calls cannot move the page boundary.
+    const now = Date.now();
+    const usagePage = (offset: number) =>
+      supabase
+        .from("data_usage")
+        .select("at", { count: "exact" })
+        .eq("user_id", userId)
+        .gt("at", new Date(now - 86400000).toISOString())
+        .lte("at", new Date(now).toISOString())
+        .order("at", { ascending: false })
+        .range(offset, offset + 999);
     const [access, key, requests, usage] = await Promise.all([
       supabase.rpc("data_has_access", { p_user: userId }),
       supabase
@@ -234,14 +247,16 @@ Deno.serve(async (req: Request) => {
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .limit(50),
-      supabase
-        .from("data_usage")
-        .select("*", { count: "exact", head: true })
-        .eq("user_id", userId)
-        .gt("at", new Date(Date.now() - 86_400_000).toISOString()),
+      usagePage(0),
     ]);
     const error = access.error ?? key.error ?? requests.error ?? usage.error;
     if (error) return failed("me", error);
+    const calls = usage.data ?? [];
+    // The account limit is 2,000 calls and PostgREST normally caps reads at 1,000.
+    if (calls.length < (usage.count ?? 0)) {
+      const more = await usagePage(calls.length);
+      if (more.data) calls.push(...more.data);
+    }
     return json({
       login: github.login,
       admin: isAdmin,
@@ -251,6 +266,7 @@ Deno.serve(async (req: Request) => {
       key: key.data,
       requests: requests.data,
       calls_today: usage.count ?? 0,
+      hourly_calls: hourlyCalls(calls, usage.count, now),
     });
   }
 

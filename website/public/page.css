@@ -13,12 +13,12 @@
  */
 
 :root {
-  --color-lol-dark: #0b0e14;
-  --color-lol-card: #141924;
-  --color-lol-border: #242c3d;
-  --color-lol-gold: #c89b3c;
-  --color-lol-text: #94a0b8;
-  --color-lol-text-bright: #e8ecf4;
+  --color-lol-dark: #090e17;
+  --color-lol-card: #121b29;
+  --color-lol-border: #303e52;
+  --color-lol-gold: #edbf71;
+  --color-lol-text: #9cacc1;
+  --color-lol-text-bright: #f2f5fb;
 }
 
 * {

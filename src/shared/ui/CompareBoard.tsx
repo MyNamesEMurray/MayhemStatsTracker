@@ -224,6 +224,8 @@ export default function CompareBoard({
               type="button"
               onClick={() => togglePin(r.id)}
               aria-pressed={pinned.includes(r.id)}
+              aria-label={(pinned.includes(r.id) ? "Unpin " : "Pin ") + name(r.id)}
+              disabled={!pinned.includes(r.id) && pinned.length >= MAX_PINS}
               title={pinned.includes(r.id) ? "Unpin" : "Pin to the top of the table"}
               className={`shrink-0 p-0.5 rounded transition-colors ${
                 pinned.includes(r.id) ? "text-lol-gold" : "text-lol-text/40 hover:text-lol-gold"
@@ -456,6 +458,15 @@ export default function CompareBoard({
       )}
       {!error && from !== to && ready && (
         <div className="cmp-board">
+          {pinned.length > 0 && (
+            <div role="status" className="text-xs mb-3">
+              {pinned.length} of {MAX_PINS} pinned
+              {pinned.length >= MAX_PINS && " · Unpin a row to add another."}{" "}
+              <button className="text-lol-gold ml-2" onClick={() => onChange("pin", "")}>
+                Clear pins
+              </button>
+            </div>
+          )}
           <StatBoard
             columns={columns}
             rows={shown}

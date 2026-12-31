@@ -31,8 +31,10 @@ const TH = "px-3 py-[9px] text-left text-[11px] font-medium uppercase tracking-[
 export default function StatBoard<Row, K extends string>({
   columns,
   rows,
+  visibleRows,
   rowKey,
   onRowClick,
+  isExpanded,
   sort,
   onSort,
   empty,
@@ -47,7 +49,10 @@ export default function StatBoard<Row, K extends string>({
 }: {
   columns: BoardColumn<Row, K>[];
   rows: Row[];
+  // Keep a bounded roster mounted during text search so clearing it reuses the cells.
+  visibleRows?: ReadonlySet<Row>;
   rowKey: (row: Row) => string | number;
+  isExpanded?: (row: Row) => boolean;
   onRowClick?: (row: Row) => void;
   sort: SortState<K>;
   onSort: (key: K, naturalDir?: SortDir) => void;
@@ -110,10 +115,26 @@ export default function StatBoard<Row, K extends string>({
           c.align === "right" ? "min-[701px]:text-right" : ""
         }`}
       >
-        {c.render(row, i)}
+        {isExpanded && c.area === "name" ? (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className="text-lol-gold p-1"
+              aria-label={"Details for " + String(c.sortValue?.(row))}
+              aria-expanded={isExpanded(row)}
+              aria-controls={isExpanded(row) ? "augment-details-" + rowKey(row) : undefined}
+            >
+              {isExpanded(row) ? "▾" : "▸"}
+            </button>
+            {c.render(row, i)}
+          </div>
+        ) : (
+          c.render(row, i)
+        )}
       </td>
     ));
 
+  const ranks = visibleRows && new Map(Array.from(visibleRows, (row, i) => [row, i]));
   const hasRank = columns.some((c) => c.area === "rank");
   const sortProps = { sort, onSort, thClass: TH };
 
@@ -211,19 +232,22 @@ export default function StatBoard<Row, K extends string>({
             {rows.map((row, i) => (
               <Fragment key={rowKey(row)}>
                 <tr
+                  hidden={visibleRows && !visibleRows.has(row)}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                   className={`group border-t border-lol-border/50 transition-colors ${
                     onRowClick ? "hover:bg-lol-card-hover cursor-pointer" : ""
                   } ${rowClass?.(row) ?? ""}`}
                 >
-                  {cells(row, i)}
+                  {cells(row, ranks?.get(row) ?? i)}
                 </tr>
                 {renderAfterRow?.(row)}
               </Fragment>
             ))}
           </tbody>
         </table>
-        {rows.length === 0 && <div className="py-8 text-center text-sm text-lol-text">{empty}</div>}
+        {(visibleRows?.size ?? rows.length) === 0 && (
+          <div className="py-8 text-center text-sm text-lol-text">{empty}</div>
+        )}
       </div>
       {footnote && <p className="text-xs text-lol-text/70">{footnote}</p>}
     </>

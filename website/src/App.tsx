@@ -79,7 +79,7 @@ interface ChampionRows {
   augmentRows: AugmentStatRow[];
   itemRows: ItemStatRow[];
   purchaseRows: ItemPurchaseRow[];
-  matchupRows: MatchupStatRow[];
+  matchupRows: MatchupStatRow[] | null;
 }
 
 // A fresh patch has almost nothing in it for the first day or two, and the
@@ -286,6 +286,7 @@ export default function App() {
   // A champion page's own rows. Fetched when the page opens and kept until a
   // different champion is opened, so going back to the tier list and returning
   // doesn't refetch.
+  const [buildAttempt, retryBuild] = useState(0);
   const [championRows, setChampionRows] = useState<ChampionRows | null>(null);
   const [championRowsError, setChampionRowsError] = useState<string | null>(null);
   const championPatches = useMemo(() => {
@@ -296,11 +297,11 @@ export default function App() {
   }, [patchList, patchParam]);
   const championPatchKey = championPatches?.join(",") ?? "*";
   useEffect(() => {
+    setChampionRowsError(null);
     if (selectedChampion == null) return;
     if (championRows?.championId === selectedChampion && championRows.patchKey === championPatchKey)
       return;
     let active = true;
-    setChampionRowsError(null);
     Promise.all([
       fetchChampionAugments(selectedChampion, championPatches),
       fetchChampionItems(selectedChampion, championPatches),
@@ -308,7 +309,7 @@ export default function App() {
       // Matchups are the one of the four that can fail without taking the
       // page with it: the rollup is newer than the others, so a deploy where
       // the view is not there yet loses a panel rather than a champion page.
-      fetchChampionMatchups(selectedChampion, championPatches).catch(() => [] as MatchupStatRow[]),
+      fetchChampionMatchups(selectedChampion, championPatches).catch(() => null),
     ])
       .then(([augmentRows, itemRows, purchaseRows, matchupRows]) => {
         if (active)
@@ -327,7 +328,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [selectedChampion, championRows, championPatches, championPatchKey]);
+  }, [selectedChampion, championRows, championPatches, championPatchKey, buildAttempt]);
 
   // From community_patch_spans (21 rows) rather than from the stat rows,
   // because the stat rows are no longer every patch: deriving the picker's
@@ -548,6 +549,7 @@ export default function App() {
   const navTab = (label: string, active: boolean, onClick: () => void) => (
     <button
       onClick={onClick}
+      aria-current={active ? "page" : undefined}
       className={`flex items-center max-[600px]:justify-center px-3.5 max-[600px]:px-1 max-[600px]:py-2.5 text-[13px] max-[360px]:text-[11px] font-semibold transition-colors ${
         active
           ? "text-lol-gold-light shadow-[inset_0_-2px_0_var(--color-lol-gold)]"
@@ -566,6 +568,7 @@ export default function App() {
         {/* Unified chrome: full-width bar, frozen to the top on desktop */}
         <header
           ref={headerRef}
+          data-site-header=""
           className="md:sticky md:top-0 md:z-40 bg-lol-dark border-b border-lol-border/60"
         >
           {/* Wraps at every width: logo + nav + the whole filter group only fit
@@ -597,7 +600,7 @@ export default function App() {
               )}
             >
               <DownloadIcon width={14} height={14} />
-              <span className="max-[380px]:hidden">Download app</span>
+              <span className="max-[380px]:hidden">Windows app</span>
               <span className="min-[381px]:hidden">App</span>
             </a>
             {/* The nav takes the slack instead of the filter group using ml-auto:
@@ -693,7 +696,8 @@ export default function App() {
 
           {data && onChampionPage && selectedChampion != null && championRowsError && (
             <div className={`${PANEL} p-8 text-center text-sm text-lol-text`}>
-              Could not load this champion's builds. {championRowsError}
+              Could not load this champion's builds.{" "}
+              <Button onClick={() => retryBuild((n) => n + 1)}>Retry</Button>
             </div>
           )}
 
@@ -701,22 +705,31 @@ export default function App() {
             onChampionPage &&
             selectedChampion != null &&
             !championRowsError &&
-            championRows?.championId !== selectedChampion && (
+            (championRows?.championId !== selectedChampion ||
+              championRows.patchKey !== championPatchKey) && (
               <div className="text-center text-lol-text py-20">Loading builds...</div>
             )}
 
           {data &&
             onChampionPage &&
             selectedChampion != null &&
-            championRows?.championId === selectedChampion && (
+            championRows?.championId === selectedChampion &&
+            championRows.patchKey === championPatchKey && (
               <>
                 <ChampionDetail
+                  key={selectedChampion}
                   championId={selectedChampion}
                   championRows={data.championRows}
                   augmentRows={championRows.augmentRows}
                   itemRows={championRows.itemRows}
                   purchaseRows={championRows.purchaseRows}
                   matchupRows={championRows.matchupRows}
+                  onRetryMatchups={async () => {
+                    const next = await fetchChampionMatchups(selectedChampion, championPatches);
+                    setChampionRows((old) =>
+                      old === championRows ? { ...old, matchupRows: next } : old,
+                    );
+                  }}
                   onSelectChampion={openChampion}
                   filters={filters}
                   championData={data.championData}
@@ -753,12 +766,18 @@ export default function App() {
           {data && !onChampionPage && !onCommunityPage && tab !== "compare" && (
             <>
               {/* Page title */}
-              <div className="flex items-baseline gap-3 mb-4 flex-wrap">
+              <div className={"art-panel ranking-title " + tab}>
                 <h1 className="text-[22px] font-extrabold text-lol-gold-light m-0">
-                  {tab === "champions" ? "Champions" : "Augments"} Tier List
+                  {tab === "champions" ? "Champion" : "Augment"}
+                  <span className="max-[700px]:hidden"> tier list</span>
+                  <span className="min-[701px]:hidden">s</span>
                 </h1>
                 <span className="text-xs">
-                  {queueLabel} · {patchLabel} · {totalGames.toLocaleString()} games
+                  {queueLabel} · {patchLabel} · {totalGames.toLocaleString()} games{" "}
+                  <a href="/about/" className="text-lol-gold">
+                    {" "}
+                    · How scores work
+                  </a>
                   {loadingMore && (
                     // A widened range fetches the patches it added. Saying so
                     // beats letting the count climb with no explanation.
@@ -779,6 +798,7 @@ export default function App() {
               )}
               {tab === "augments" ? (
                 <AugmentsTable
+                  incomplete={failedAugments.length > 0}
                   rows={data.augmentRows}
                   filters={filters}
                   totalSlots={totalSlots}

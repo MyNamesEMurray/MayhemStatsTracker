@@ -37,20 +37,30 @@ function el(tag, props = {}, ...children) {
 }
 
 function say(text) {
+  if (text) requestAnimationFrame(() => $("message").scrollIntoView({ block: "nearest" }));
   $("message").textContent = text;
   $("message").hidden = !text;
 }
 
 // Runs a button's work once at a time, and shows what went wrong
+function localError(node, text) {
+  const error = el("p", { className: "local-error", textContent: text });
+  error.setAttribute("role", "alert");
+  node.after(error);
+  error.scrollIntoView({ block: "nearest" });
+}
 function button(label, work, className = "") {
   const node = el("button", { type: "button", textContent: label, className });
   node.addEventListener("click", async () => {
+    if (node.nextElementSibling?.classList.contains("local-error"))
+      node.nextElementSibling.remove();
     node.disabled = true;
     say("");
     try {
       await work();
     } catch (err) {
-      say(err.message);
+      if (node.isConnected) localError(node, err.message);
+      else say(err.message);
     } finally {
       node.disabled = false;
     }
@@ -178,12 +188,9 @@ function showIntro(shown) {
 
 function showSignIn() {
   showIntro(true);
+  $("identity").textContent = "";
   $("account").replaceChildren();
   $("sign-in").replaceChildren(
-    el("p", {
-      textContent:
-        "Sign in to ask for a free API key, or for data that isn't in the downloads. Every request is read by a person.",
-    }),
     button("Sign in with GitHub", signIn, "main"),
     el(
       "p",
@@ -233,7 +240,7 @@ function askForKeyCard(me) {
       cancelButton(waiting),
     );
   }
-  const last = me.requests.find((r) => r.kind === "key" && r.status !== "cancelled");
+  const last = me.requests.find((r) => r.kind === "key");
   const reason = el("textarea", { id: "key_reason", maxLength: 2000, className: "short" });
   reason.setAttribute("aria-describedby", "key_reason_hint");
   return el(
@@ -266,44 +273,141 @@ function askForKeyCard(me) {
   );
 }
 
+function usageCard(me) {
+  const used = me.calls_today;
+  const meter = el("progress", { max: 2000, value: used });
+  meter.setAttribute("aria-label", "Calls in the last 24 hours");
+  const counts = me.hourly_calls;
+  const chart =
+    Array.isArray(counts) && counts.length === 24 && used > 0
+      ? el(
+          "div",
+          { className: "usage-chart" },
+          ...counts.map((value, i) =>
+            el("meter", {
+              min: 0,
+              max: Math.max(...counts),
+              value,
+              title: 24 - i + " to " + (23 - i) + " hours ago: " + value + " calls",
+            }),
+          ),
+        )
+      : null;
+  return el(
+    "section",
+    { className: "card usage" },
+    el("h3", {}, "API usage", el("span", { className: "minor", textContent: "Last 24 hours" })),
+    el(
+      "p",
+      {},
+      el("strong", { className: "number", textContent: used.toLocaleString() }),
+      " / 2,000 calls ",
+      el("span", {
+        className: "available",
+        textContent: used >= 2000 ? "Limit reached" : (2000 - used).toLocaleString() + " left",
+      }),
+    ),
+    meter,
+    chart,
+    chart
+      ? el("div", { className: "axis" }, "24h ago", el("span", { textContent: "12h ago" }), "Now")
+      : null,
+    used >= 2000
+      ? el("p", {
+          textContent:
+            "Wait for older calls to leave the rolling window, or use a public download.",
+        })
+      : null,
+    el(
+      "p",
+      {},
+      "60 calls per minute · ",
+      el("a", { href: "/data/api/#limits", textContent: "View limits ↗" }),
+    ),
+  );
+}
+
 function keyCard(me) {
   if (!me.access) return askForKeyCard(me);
-  const shown = el("div");
+  const card = el("section", { className: "card welcome" });
   const make = async () => {
     if (me.key && !confirm("Your current key will stop working. Make a new one?")) return;
     const { key } = await portal("create_key");
     me.key = { key_hint: key.slice(-4), created_at: new Date().toISOString() };
-    status.textContent = "Copy your key now. It won't be shown again.";
-    create.hidden = true;
-    shown.replaceChildren(
-      el("pre", {}, el("code", { textContent: key })),
-      button("Copy key", async () => {
-        await navigator.clipboard.writeText(key);
-        say("Key copied.");
+    const code = el("code", { textContent: key });
+    const copy = button(
+      "Copy key",
+      async () => {
+        try {
+          await navigator.clipboard.writeText(key);
+          copy.textContent = "Copied";
+        } catch {
+          window.getSelection()?.selectAllChildren(code);
+          throw new Error("Copy the selected key manually.");
+        }
+      },
+      "main",
+    );
+    card.replaceChildren(
+      el("h3", { textContent: "Save your key now" }),
+      el("p", {
+        textContent:
+          "This is the only time the full key is shown. Save it privately before continuing.",
+      }),
+      el("pre", {}, code),
+      copy,
+      button("I’ve saved it", async () => {
+        card.replaceWith(keyCard(me));
       }),
     );
+    copy.focus();
   };
-  const status = el("p", {
-    textContent: me.key
-      ? `Your key ends in ${me.key.key_hint}, made ${day(me.key.created_at)}. You've made ${me.calls_today.toLocaleString()} of 2,000 requests in the last 24 hours.`
-      : "You're approved. Create your key, then follow the API guide to use it.",
-  });
-  const create = button(me.key ? "Replace key" : "Create key", make, me.key ? "" : "main");
-  return el(
+  const manage = el(
     "div",
-    { className: "card" },
-    el("h3", { textContent: "API key" }),
-    status,
-    shown,
-    create,
-    me.key
-      ? button("Turn off key", async () => {
-          if (!confirm("Anything using this key will stop working. Turn it off?")) return;
-          await portal("revoke_key");
-          await render();
-        })
-      : null,
+    { hidden: true },
+    button("Replace key", make),
+    button(
+      "Turn off key",
+      async () => {
+        if (!confirm("Anything using this key will stop working. Turn it off?")) return;
+        await portal("revoke_key");
+        await render();
+      },
+      "danger",
+    ),
   );
+  const toggle = button("Manage key", async () => {
+    manage.hidden = !manage.hidden;
+    toggle.setAttribute("aria-expanded", String(!manage.hidden));
+  });
+  toggle.setAttribute("aria-expanded", "false");
+  if (me.key)
+    card.append(
+      el("h3", {}, "API key", el("span", { className: "available", textContent: "● Active" })),
+      el("p", { className: "masked", textContent: "••••  ••••  ••••  " + me.key.key_hint }),
+      el("p", { textContent: "Created " + day(me.key.created_at) }),
+      el(
+        "div",
+        { className: "key-actions" },
+        el("a", {
+          className: "button gold",
+          href: "/data/api/#build",
+          textContent: "Build a call",
+        }),
+        toggle,
+      ),
+      manage,
+    );
+  else
+    card.append(
+      el("h3", { textContent: "Your access is approved" }),
+      el("p", {
+        textContent:
+          "Create your key when you are ready to save it. The full key is only shown once.",
+      }),
+      button("Create key", make, "main"),
+    );
+  return card;
 }
 
 const field = (label, input) => el("div", {}, el("label", { htmlFor: input.id }, label), input);
@@ -426,6 +530,14 @@ function requestForm() {
   );
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    form.querySelector(".local-error")?.remove();
+    if (
+      kind.value === "matches" &&
+      ![1, 2, 3, 4, 5].includes(patches.filter((box) => box.checked).length)
+    ) {
+      localError(send, "Select between one and five patches.");
+      return;
+    }
     if (purpose.value.trim().length < SHORT_REASON && !(await sendShortReason())) {
       purpose.focus();
       return;
@@ -446,7 +558,10 @@ function requestForm() {
       await render();
       say("Request sent! You'll usually hear back by email within 24 hours.");
     } catch (err) {
-      say(err.message);
+      if (send.isConnected) {
+        send.textContent = "Retry request";
+        localError(send, err.message);
+      } else say(err.message);
     } finally {
       send.disabled = false;
     }
@@ -564,14 +679,69 @@ async function render() {
   const other = me.requests.filter((r) => r.kind !== "key");
   const pending = other.some((r) => r.status === "pending");
   showIntro(false);
+  $("identity").textContent = me.login;
+  const newRequest = el(
+    "details",
+    { className: "new-request" },
+    el("summary", { textContent: "+ New request" }),
+  );
+  newRequest.addEventListener("toggle", async () => {
+    if (!newRequest.open || newRequest.children.length > 1) return;
+    const slot = el("div", { textContent: "Loading patch options…" });
+    newRequest.append(slot);
+    const show = async () => {
+      try {
+        await loadFiles();
+        slot.replaceChildren(requestForm());
+      } catch {
+        slot.replaceChildren(
+          "Could not load patch options. ",
+          button("Retry", show),
+          button("Request other data", async () => {
+            files = { patches: [], champions: {} };
+            const form = requestForm();
+            const kind = form.querySelector("#kind");
+            kind.options[0].disabled = true;
+            kind.value = "custom";
+            kind.dispatchEvent(new Event("change"));
+            slot.replaceChildren(form);
+          }),
+        );
+      }
+    };
+    await show();
+  });
   $("account").replaceChildren(
-    el("p", { textContent: `Signed in as ${me.login}.` }),
-    el(
-      "div",
-      { className: "cols" },
-      el("div", {}, me.agreed ? keyCard(me) : termsCard(me), ...other.map(requestCard)),
-      me.agreed && !pending ? requestForm() : null,
-    ),
+    me.agreed
+      ? el(
+          "div",
+          { className: "access-grid" },
+          keyCard(me),
+          me.access
+            ? usageCard(me)
+            : el(
+                "section",
+                { className: "card" },
+                el("h3", { textContent: "Explore before applying" }),
+                el("p", { textContent: "Preview data and build a sample call without a key." }),
+                el("a", { href: "/data/api/#build", textContent: "Open the API explorer →" }),
+              ),
+        )
+      : termsCard(me),
+    me.agreed || other.length
+      ? el(
+          "section",
+          { className: "requests" },
+          el("h2", { textContent: "Data requests" }),
+          me.agreed && !pending ? newRequest : null,
+          pending
+            ? el("p", {
+                textContent: "You can send another request once the current review is complete.",
+              })
+            : null,
+          ...other.map(requestCard),
+        )
+      : null,
     ...(me.admin
       ? [
           el("h2", { id: "review", textContent: "Requests to review" }),
@@ -580,25 +750,37 @@ async function render() {
             : el("p", { textContent: "None waiting." }),
         ]
       : []),
-    button("Sign out", signOut),
-    button("Delete my account", async () => {
-      if (!confirm("This deletes your account, key, requests and usage history. Continue?")) return;
-      await portal("delete_account");
-      sessionStorage.removeItem(SESSION);
-      await render();
-      say("Your account was deleted.");
-    }),
+    el(
+      "details",
+      { className: "account-options" },
+      el("summary", { textContent: "Account settings · " + me.login }),
+      button("Sign out", signOut),
+      button(
+        "Delete my account",
+        async () => {
+          if (!confirm("This deletes your account, key, requests and usage history. Continue?"))
+            return;
+          await portal("delete_account");
+          sessionStorage.removeItem(SESSION);
+          await render();
+          say("Your account was deleted.");
+        },
+        "danger",
+      ),
+    ),
   );
 }
 
 // The patches and champions the request form offers
 async function loadFiles() {
   const res = await fetch("/data/files/index.json").catch(() => null);
-  if (res?.ok) files = await res.json();
+  if (!res?.ok) throw new Error("Index unavailable");
+  files = await res.json();
+  if (!files.patches?.length) throw new Error("No patches available");
 }
 
 try {
-  await loadFiles();
+  if (sessionStorage.getItem(SESSION) || location.search) $("how").hidden = true;
   await finishSignIn();
   await render();
   if (location.hash === "#review") $("review")?.scrollIntoView();

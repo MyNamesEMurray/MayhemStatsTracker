@@ -34,6 +34,7 @@ import StatBoard, {
 import { augmentColumns, type AugmentSortKey } from "../../../src/shared/ui/boardColumns.tsx";
 
 export default function AugmentsTable({
+  incomplete,
   rows,
   filters,
   totalSlots,
@@ -41,6 +42,7 @@ export default function AugmentsTable({
   championData,
   onSelectChampion,
 }: {
+  incomplete: boolean;
   rows: AugmentTotalRow[];
   filters: Filters;
   totalSlots: number;
@@ -134,11 +136,12 @@ export default function AugmentsTable({
         columns={columns}
         rows={sorted}
         rowKey={(a) => a.augment_id}
+        isExpanded={(a) => expandedId === a.augment_id}
         onRowClick={(a) => setExpandedId(expandedId === a.augment_id ? null : a.augment_id)}
         sort={sort}
         onSort={toggle}
         minWidth={960}
-        empty="No augments found"
+        empty={incomplete ? "Augment data unavailable for these filters" : "No augments found"}
         renderAfterRow={(a) =>
           expandedId === a.augment_id ? (
             <AugmentExpansion
@@ -218,7 +221,10 @@ function AugmentExpansion({
   const visiblePairs = useMemo(() => pairs.filter((r) => rowMatches(r, filters)), [pairs, filters]);
 
   return (
-    <tr className="board-expansion border-t border-lol-border/30 bg-lol-dark/40">
+    <tr
+      id={"augment-details-" + augmentId}
+      className="board-expansion border-t border-lol-border/30 bg-lol-dark/40"
+    >
       <td colSpan={colSpan} className="px-4 py-3 space-y-4">
         <div>
           <p className="text-[11px] text-lol-text uppercase tracking-[.08em] mb-2">

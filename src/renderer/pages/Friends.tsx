@@ -118,7 +118,9 @@ export default function Friends() {
                   <td className="px-3 py-1.5">
                     <div className="flex items-center gap-2">
                       <SummonerIcon iconId={t.profileIcon} size={28} />
-                      <span className="text-sm text-lol-text-bright">{t.name}</span>
+                      <button type="button" className="text-sm text-lol-text-bright">
+                        {t.name}
+                      </button>
                     </div>
                   </td>
                   <td className="px-3 py-1.5 text-sm text-lol-text-bright">{t.games}</td>

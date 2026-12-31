@@ -83,3 +83,179 @@ body {
 .titlebar-no-drag {
   -webkit-app-region: no-drag;
 }
+
+.tracker-rail {
+  background: var(--color-lol-title-bar);
+  border-right: 1px solid var(--color-lol-border);
+  width: 186px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.tracker-rail a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 9px;
+  color: var(--color-lol-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.tracker-rail svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+.tracker-rail a:hover {
+  background: var(--color-lol-card-hover);
+}
+.tracker-rail a.active {
+  background: #30291f;
+  color: var(--color-lol-gold);
+}
+.tracker-rail a.in-game {
+  color: var(--color-lol-win);
+}
+.tracker-rail small {
+  display: block;
+  margin: 18px 12px 8px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.rail-settings {
+  margin-top: auto;
+  border-top: 1px solid var(--color-lol-border);
+  padding-top: 8px;
+}
+.rail-status {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+.profile-banner {
+  padding: 24px;
+  border-radius: 16px;
+  border: 1px solid var(--color-lol-border);
+}
+.overview-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 16px;
+  align-items: start;
+}
+.overview-results:has(> div:only-child) {
+  grid-template-columns: 1fr;
+}
+.overview-insights {
+  display: grid;
+  gap: 14px;
+}
+.overview-insights section {
+  background: var(--color-lol-card);
+  border: 1px solid var(--color-lol-border);
+  border-radius: 14px;
+  padding: 18px;
+}
+.overview-insights h2 {
+  font-size: 16px;
+  color: var(--color-lol-text-bright);
+  font-weight: 700;
+  align-items: center;
+}
+.overview-match {
+  min-height: 70px;
+  border-left: 0;
+}
+.match-badges {
+  max-width: 125px;
+}
+.history-game {
+  padding-left: 34px;
+}
+@media (max-width: 1230px) {
+  .overview-results {
+    grid-template-columns: 1fr;
+  }
+  .overview-insights {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 1150px) {
+  .tracker-rail {
+    width: 68px;
+    padding: 10px 7px;
+  }
+  .tracker-rail a {
+    justify-content: center;
+  }
+  .tracker-rail small,
+  .tracker-rail a span,
+  .status-label {
+    display: none;
+  }
+  .history-game {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+  .friend-game {
+    display: grid;
+    grid-template-columns: 40px 1fr 90px;
+    gap: 8px;
+  }
+  .friend-game > div.min-w-0 {
+    grid-column: 2;
+  }
+  .friend-game > span.w-px,
+  .friend-game > div.flex-1 {
+    display: none;
+  }
+  .friend-game > div:last-child {
+    grid-column: 3;
+    grid-row: 1/3;
+  }
+}
+@media (max-width: 920px) {
+  .profile-banner {
+    padding: 14px;
+    flex-wrap: wrap;
+  }
+  .overview-match {
+    display: grid;
+    grid-template-columns: 28px 38px 1fr 110px 56px;
+    gap: 8px;
+  }
+  .overview-match .match-badges {
+    grid-column: 3;
+    max-width: 100%;
+    grid-row: 2;
+  }
+  .overview-match .match-items {
+    grid-column: 4/6;
+    grid-row: 2;
+  }
+}
+
+.tracker-dialog {
+  max-width: none;
+  max-height: none;
+  width: 100vw;
+  height: 100vh;
+  color: inherit;
+  padding: 0;
+  border: none;
+  margin: 0;
+}
+.tracker-dialog:not([open]) {
+  display: none;
+}
+.tracker-dialog > div {
+  max-height: 95vh;
+  overflow: auto;
+}

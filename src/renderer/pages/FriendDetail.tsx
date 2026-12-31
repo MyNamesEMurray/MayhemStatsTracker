@@ -98,7 +98,7 @@ export default function FriendDetail() {
     <div className="w-full space-y-4">
       <BackLink />
 
-      <div className="grid grid-cols-[1fr_22rem] gap-4 items-stretch">
+      <div className="grid min-[1000px]:grid-cols-[1fr_22rem] gap-4 items-stretch">
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-3">
             <SummonerIcon iconId={player.profileIcon} size={56} />
@@ -327,7 +327,7 @@ function SharedGameRow({
     <div>
       <button
         onClick={onToggle}
-        className={`relative overflow-hidden w-full flex items-center gap-4 pl-4 pr-3 py-2.5 border border-lol-border/60 bg-lol-card hover:bg-lol-card-hover transition-colors text-left ${
+        className={`friend-game relative overflow-hidden w-full flex items-center gap-4 pl-4 pr-3 py-2.5 border border-lol-border/60 bg-lol-card hover:bg-lol-card-hover transition-colors text-left ${
           expanded ? "rounded-t-lg" : "rounded-lg"
         }`}
       >

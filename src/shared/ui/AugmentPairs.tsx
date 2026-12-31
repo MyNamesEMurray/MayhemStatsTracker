@@ -87,9 +87,9 @@ export default function AugmentPairs({
       {ranked.map((p) => (
         <div
           key={p.partner}
-          className="flex items-center gap-2 bg-lol-dark/50 border border-lol-border/50 rounded-lg px-2.5 py-1.5"
+          className="flex max-[600px]:flex-wrap items-center gap-2 bg-lol-dark/50 border border-lol-border/50 rounded-lg px-2.5 py-1.5"
         >
-          <div className="min-w-0 w-[168px]">
+          <div className="min-w-0 w-[168px] max-[600px]:w-full">
             <AugmentIcon augmentId={p.partner} size={22} showName />
           </div>
           <span className="text-xs text-lol-text w-14 shrink-0 text-right">

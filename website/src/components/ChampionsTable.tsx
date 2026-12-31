@@ -11,7 +11,7 @@ import StatBoard, {
   sortRows,
 } from "../../../src/shared/ui/StatBoard.tsx";
 import { championColumns, type ChampionSortKey } from "../../../src/shared/ui/boardColumns.tsx";
-import RoleFilter from "../../../src/shared/ui/RoleFilter.tsx";
+import RoleFilter, { ROLES } from "../../../src/shared/ui/RoleFilter.tsx";
 import { CHAMPIONS_FOOTNOTE } from "../../../src/shared/ui/boardNotes.ts";
 import { championSlug } from "../lib/slug";
 
@@ -29,6 +29,7 @@ export default function ChampionsTable({
   onSelectChampion: (championId: number) => void;
 }) {
   const [search, setSearch] = useState("");
+  const [full, setFull] = useState(false);
   const [role, setRole] = useState<string | null>(null);
   const { sort, toggle } = useSort<ChampionSortKey>("score");
 
@@ -64,10 +65,11 @@ export default function ChampionsTable({
     [tiers, totalSlots, championData],
   );
 
-  const sorted = useMemo(() => {
+  const ordered = useMemo(() => sortRows(list, columns, sort), [list, columns, sort]);
+  const visible = useMemo(() => {
     // Tier assignment above still sees the full cohort - hiding low-sample
     // rows must not promote what remains
-    let filtered = list;
+    let filtered = ordered;
     if (search) {
       const q = search.toLowerCase();
       filtered = filtered.filter((c) =>
@@ -77,26 +79,88 @@ export default function ChampionsTable({
     if (role) {
       filtered = filtered.filter((c) => championData[c.champion_id]?.tags?.includes(role));
     }
-    return sortRows(filtered, columns, sort);
-  }, [list, columns, search, role, sort, championData]);
+    return new Set(filtered);
+  }, [ordered, search, role, championData]);
 
+  // Only the rank depends on the search results. Reuse the other elements
+  // across keystrokes, including portraits and the win-rate bars.
+  const shown = useMemo(() => {
+    const selected = full
+      ? columns.map((c) => (c.key === "gold" ? { ...c, area: "stat" as const } : c))
+      : columns.filter((c) => !c.detail && c.key !== "gold" && c.key !== "damage");
+    return selected.map((column) => {
+      if (column.area === "rank") return column;
+      const content = new Map(list.map((row, i) => [row, column.render(row, i)] as const));
+      return { ...column, render: (row: (typeof list)[number]) => content.get(row) };
+    });
+  }, [columns, list, full]);
   const hasRoles = Object.values(championData).some((c) => c.tags?.length);
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className={full ? "rankings full space-y-3" : "rankings compact space-y-3"}>
+      <div className="board-controls flex flex-wrap items-center gap-2">
         <span className="text-xs tabular-nums min-w-[6rem] max-[700px]:w-full">
-          {sorted.length} champion{sorted.length === 1 ? "" : "s"}
+          {visible.size} champion{visible.size === 1 ? "" : "s"}
         </span>
-        {hasRoles && <RoleFilter value={role} onChange={setRole} />}
-        <SortControl options={sortOptions(columns)} sort={sort} onSort={toggle} />
-        <div className="ml-auto w-48 max-[700px]:ml-0 max-[700px]:w-full">
+        {hasRoles && (
+          <>
+            <div className="max-[700px]:hidden">
+              <RoleFilter value={role} onChange={setRole} />
+            </div>
+            <select
+              aria-label="Champion role"
+              className="select min-[701px]:hidden"
+              value={role ?? ""}
+              onChange={(e) => setRole(e.target.value || null)}
+            >
+              <option value="">All roles</option>
+              {ROLES.map((r) => (
+                <option key={r}>{r}</option>
+              ))}
+            </select>
+          </>
+        )}
+        <SortControl
+          options={sortOptions(columns)}
+          sort={sort}
+          onSort={(key, dir) => {
+            if (!["name", "tier", "score", "winRate", "games"].includes(key)) setFull(true);
+            toggle(key, dir);
+          }}
+        />
+        <div className="search-box ml-auto w-48">
           <SearchField value={search} onChange={setSearch} placeholder="Search champion..." />
         </div>
+        <button
+          className="column-switch"
+          aria-pressed={full}
+          onClick={() => {
+            if (
+              full &&
+              !["score", "games", "winRate", "pickRate", "tier", "name", "kda"].includes(sort.key)
+            )
+              toggle("score");
+            setFull(!full);
+          }}
+        >
+          {full ? "Compact" : "Full stats"}
+        </button>
       </div>
-
+      {visible.size === 0 && (role || search) && (
+        <button
+          className="text-lol-gold"
+          onClick={() => {
+            setSearch("");
+            setRole(null);
+          }}
+        >
+          Clear filters
+        </button>
+      )}
       <StatBoard
-        columns={columns}
-        rows={sorted}
+        columns={shown}
+        minWidth={full ? 1000 : 760}
+        rows={ordered}
+        visibleRows={visible}
         rowKey={(c) => c.champion_id}
         onRowClick={(c) => onSelectChampion(c.champion_id)}
         sort={sort}

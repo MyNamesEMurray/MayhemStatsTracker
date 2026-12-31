@@ -1,3 +1,4 @@
+import { splashBackground } from "../../shared/cdn";
 import { useState, useCallback, useEffect } from "react";
 import { Button } from "../../shared/ui/primitives";
 import { Link, useNavigate } from "react-router-dom";
@@ -145,15 +146,17 @@ export default function Overview() {
   const wins = dashboard?.wins ?? 0;
   const losses = totalGames - wins;
   const winRate = totalGames > 0 ? ((wins / totalGames) * 100).toFixed(1) + "%" : "-";
-  const kda = dashboard
-    ? kdaRatio(dashboard.totalKills, dashboard.totalDeaths, dashboard.totalAssists)
-    : "-";
+  const kda =
+    dashboard && totalGames > 0
+      ? kdaRatio(dashboard.totalKills, dashboard.totalDeaths, dashboard.totalAssists)
+      : "-";
   const avg = (total: number) => (totalGames > 0 ? (total / totalGames).toFixed(1) : "0");
 
   // Ticks the minute counter below while the window stays open
   useNow();
 
   const latest = recent?.matches[0];
+  const form = dashboard?.recentForm.slice().reverse() ?? [];
   const updatedText =
     refreshMessage ??
     (backfilling
@@ -170,15 +173,21 @@ export default function Overview() {
   return (
     <div className="w-full flex flex-col gap-4">
       {/* Profile row */}
-      <div className="flex items-center gap-3.5">
+      <div
+        className="art-panel profile-banner flex items-center gap-3.5"
+        style={splashBackground(latest ? champData?.[latest.champion_id]?.key : undefined)}
+      >
         <SummonerIcon
           iconId={profile?.icon ?? null}
-          size={52}
+          size={66}
           className="border-2 border-lol-gold/40"
         />
         <div>
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-[17px] font-bold text-lol-gold">
+          <div className="text-[11px] uppercase font-bold tracking-widest text-lol-gold">
+            Player overview
+          </div>
+          <div className="flex items-baseline gap-1.5 flex-wrap">
+            <span className="text-2xl font-bold text-lol-text-bright">
               {profile?.name ?? "Summoner"}
             </span>
             {profile?.tag && <span className="text-[13px] text-lol-text">#{profile.tag}</span>}
@@ -187,7 +196,7 @@ export default function Overview() {
             ARAM Mayhem · {totalGames} game{totalGames === 1 ? "" : "s"} recorded
           </p>
         </div>
-        <div className="ml-auto flex items-center gap-2.5">
+        <div className="ml-auto flex items-center gap-2.5 rounded-lg bg-lol-dark/85 p-2">
           {updatedText && (
             <span className="text-xs text-lol-text truncate" title={updatedText}>
               {updatedText}
@@ -222,36 +231,104 @@ export default function Overview() {
         />
       </div>
 
-      {/* Recent matches */}
-      <div className="bg-lol-card border border-lol-border/60 rounded-xl overflow-hidden">
-        <div className="flex items-center px-4 pt-3.5 pb-2.5">
-          <span className="text-[11px] text-lol-text uppercase tracking-[0.08em]">
-            Recent matches
-          </span>
-          <Link
-            to="/matches"
-            className="ml-auto text-xs text-lol-gold hover:text-lol-gold-light transition-colors"
-          >
-            View all →
-          </Link>
-        </div>
-        {recent && recent.matches.length === 0 && (
-          <div className="border-t border-lol-border/50 px-4 py-8 text-center text-sm text-lol-text">
-            {backfilling
-              ? "Importing your match history..."
-              : lcuStatus !== "connected"
-                ? "Waiting for the League client. Once it's open, your Mayhem games import automatically."
-                : "No ARAM Mayhem games found yet. New games are recorded as you play."}
+      <div className="overview-results">
+        <div className="bg-lol-card border border-lol-border/60 rounded-xl overflow-hidden">
+          <div className="flex items-center px-4 pt-3.5 pb-2.5">
+            <span className="text-lg font-bold text-lol-text-bright">Recent matches</span>
+            <Link
+              to="/matches"
+              className="ml-auto text-xs text-lol-gold hover:text-lol-gold-light transition-colors"
+            >
+              View all →
+            </Link>
           </div>
+          {recent && recent.matches.length === 0 && (
+            <div className="border-t border-lol-border/50 px-4 py-8 text-center text-sm text-lol-text">
+              {backfilling
+                ? "Importing your match history..."
+                : lcuStatus !== "connected"
+                  ? "Waiting for the League client. Once it's open, your Mayhem games import automatically."
+                  : "No ARAM Mayhem games found yet. New games are recorded as you play."}
+            </div>
+          )}
+          {recent?.matches.map((m) => (
+            <RecentMatchRow
+              key={m.game_id}
+              match={m}
+              champData={champData}
+              onClick={() => navigate(`/matches?game=${m.game_id}`)}
+            />
+          ))}
+        </div>
+        {dashboard && totalGames > 0 && (
+          <aside className="overview-insights">
+            {form.length > 0 && (
+              <section>
+                <h2>Recent form</h2>
+                <div className="flex items-baseline justify-between my-3">
+                  <strong className="text-2xl text-lol-win">
+                    {Math.round((100 * form.filter((m) => m.win).length) / form.length)}%
+                  </strong>
+                  <span className="text-xs">
+                    Last {form.length} {form.length === 1 ? "game" : "games"}
+                  </span>
+                </div>
+                <div className="flex gap-1">
+                  {form.map((m) => (
+                    <Link
+                      aria-label={(m.win ? "Win" : "Loss") + ", game " + m.game_id}
+                      key={m.game_id}
+                      to={"/matches?game=" + m.game_id}
+                      className={
+                        "flex-1 text-center rounded py-1.5 text-xs font-bold " +
+                        (m.win ? "bg-lol-win/15 text-lol-win" : "bg-lol-loss/15 text-lol-loss")
+                      }
+                    >
+                      {m.win ? "W" : "L"}
+                    </Link>
+                  ))}
+                </div>
+                <div className="flex justify-between mt-2 text-xs">
+                  <span>Oldest</span>
+                  <span>Latest</span>
+                </div>
+              </section>
+            )}
+            <section>
+              <h2 className="flex justify-between">
+                Most played{" "}
+                <Link to="/champions" className="text-xs text-lol-gold">
+                  View all →
+                </Link>
+              </h2>
+              {dashboard.topChampions.map((c) => (
+                <Link
+                  className="flex items-center gap-3 mt-4 hover:text-lol-gold"
+                  key={c.champion_id}
+                  to={"/champions/" + c.champion_id}
+                >
+                  <ChampionIcon championId={c.champion_id} size={34} />
+                  <div className="text-xs">
+                    <span className="font-semibold text-lol-text-bright text-sm">
+                      {getChampionName(champData, c.champion_id)}
+                    </span>
+                    <br />
+                    {c.games} games
+                  </div>
+                  <span
+                    className={
+                      "ml-auto font-semibold text-sm " +
+                      (c.wins * 2 >= c.games ? "text-lol-win" : "text-lol-loss")
+                    }
+                  >
+                    {((100 * c.wins) / c.games).toFixed(1)}%
+                  </span>
+                </Link>
+              ))}
+              <p className="text-xs mt-4">All time · Sorted by games</p>
+            </section>
+          </aside>
         )}
-        {recent?.matches.map((m) => (
-          <RecentMatchRow
-            key={m.game_id}
-            match={m}
-            champData={champData}
-            onClick={() => navigate(`/matches?game=${m.game_id}`)}
-          />
-        ))}
       </div>
     </div>
   );
@@ -277,14 +354,26 @@ function RecentMatchRow({
   return (
     <button
       onClick={onClick}
-      className={`w-full flex items-center gap-3 pl-3 pr-4 py-2.5 border-t border-lol-border/50 border-l-[3px] ${edge} hover:bg-lol-card-hover transition-colors cursor-pointer text-left`}
+      className={`overview-match w-full flex items-center gap-3 pl-3 pr-4 py-2.5 border-t border-lol-border/50 border-l-[3px] ${edge} hover:bg-lol-card-hover transition-colors cursor-pointer text-left`}
     >
+      <span
+        className={
+          "rounded-md w-7 text-center shrink-0 py-1 text-xs font-bold " +
+          (isRemake
+            ? "bg-lol-border"
+            : isWin
+              ? "bg-lol-win/15 text-lol-win"
+              : "bg-lol-loss/15 text-lol-loss")
+        }
+      >
+        {isRemake ? "R" : isWin ? "W" : "L"}
+      </span>
       <ChampionIcon championId={m.champion_id} size={38} />
       {/* 130px cut the line short at every window size, and what it cut was
           always the end - when the game was played. Sized to fit that line and
           allowed to grow with the window, with the full text on hover as a
           backstop for the rare long form (a game from a previous year). */}
-      <div className="w-[clamp(245px,16vw,270px)] shrink-0">
+      <div className="w-40 min-w-0">
         <div className="text-[13px] font-semibold text-lol-text-bright truncate">
           {getChampionName(champData, m.champion_id)}
         </div>
@@ -298,7 +387,7 @@ function RecentMatchRow({
         </div>
         <div className={`text-[11px] font-semibold ${kdaStringColor(kda)}`}>{kda} KDA</div>
       </div>
-      <div className="max-[680px]:hidden flex items-center gap-1">
+      <div className="match-badges flex flex-wrap items-center gap-1">
         {m.score_badge && !isRemake && (
           <span
             className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
@@ -317,7 +406,7 @@ function RecentMatchRow({
           pentas={m.penta_kills}
         />
       </div>
-      <div className="ml-auto max-[900px]:hidden flex gap-0.5 shrink-0">
+      <div className="match-items ml-auto flex gap-0.5 shrink-0">
         {[m.item0, m.item1, m.item2, m.item3, m.item4, m.item5].map((itemId, i) => (
           <ItemIcon key={i} itemId={itemId ?? 0} size={22} patch={m.game_version} />
         ))}

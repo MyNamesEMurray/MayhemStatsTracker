@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  fetchAugmentTotalsFor,
-  fetchChampionStatsFor,
+  fetchAugmentTotalsStrict,
+  fetchChampionStats,
   type AugmentTotalRow,
   type ChampionStatRow,
 } from "../lib/api";
@@ -48,7 +48,7 @@ export default function ComparePage({
     let active = true;
     setError(null);
     const pair = [...new Set([from, to])];
-    Promise.all([fetchChampionStatsFor(pair), fetchAugmentTotalsFor(pair)])
+    Promise.all([fetchChampionStats(pair), fetchAugmentTotalsStrict(pair)])
       .then(([champions, augments]) => {
         if (active) setRows({ key, champions, augments });
       })

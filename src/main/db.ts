@@ -311,6 +311,15 @@ function createTables() {
   } catch {
     // Column already exists
   }
+  // Match history's default order, unfiltered and on one queue and patch. These
+  // sit here rather than with the other indexes because they need the column
+  // the migration above adds.
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_games_favorite_date
+      ON games(favorite DESC, game_creation DESC);
+    CREATE INDEX IF NOT EXISTS idx_games_queue_patch_date
+      ON games(queue_id, game_version, favorite DESC, game_creation DESC);
+  `);
 
   // Migration: add platform_id (e.g. "NA1") and backfill from raw_json. Game
   // ids are only unique per platform, so it's half of the community upload's

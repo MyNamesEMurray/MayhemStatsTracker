@@ -299,7 +299,7 @@ export function registerIpcHandlers() {
     });
     if (result.canceled || !result.filePath) return { success: false };
     const data = db.exportAllData();
-    fs.writeFileSync(result.filePath, JSON.stringify(data, null, 2));
+    fs.writeFileSync(result.filePath, JSON.stringify(data));
     return { success: true, path: result.filePath };
   });
 

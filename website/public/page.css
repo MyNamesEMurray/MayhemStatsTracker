@@ -72,6 +72,8 @@ ul {
 a {
   color: var(--color-lol-gold);
   text-decoration: none;
+  /* A written-out address is wider than a phone */
+  overflow-wrap: anywhere;
 }
 
 a:hover {

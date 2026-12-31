@@ -575,21 +575,28 @@ async function loadFiles() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     files = await res.json();
     $("downloads").replaceChildren(
-      ...files.patches.map((p) =>
-        el(
-          "li",
+      ...files.patches.map((p) => {
+        const link = el("a", {
+          className: "button",
+          href: `/data/files/${p.patch}.json`,
+          download: `mayhemstats-${p.patch}.json`,
+          textContent: "Download",
+        });
+        link.setAttribute("aria-label", `Download patch ${p.patch}`);
+        return el(
+          "tr",
           {},
-          el("a", {
-            href: `/data/files/${p.patch}.json`,
-            download: `mayhemstats-${p.patch}.json`,
-            textContent: `Patch ${p.patch}`,
-          }),
-          ` · ${p.matches.toLocaleString()} matches · ${(p.bytes / 1e6).toFixed(1)} MB`,
-        ),
-      ),
+          el("td", { className: "strong", textContent: p.patch }),
+          el("td", { textContent: p.matches.toLocaleString() }),
+          el("td", { textContent: `${(p.bytes / 1e6).toFixed(1)} MB` }),
+          el("td", { className: "end" }, link),
+        );
+      }),
     );
   } catch {
-    $("downloads").replaceChildren(el("li", { textContent: "The files didn't load. Try again." }));
+    $("downloads").replaceChildren(
+      el("tr", {}, el("td", { colSpan: 4, textContent: "The files didn't load. Try again." })),
+    );
   }
 }
 

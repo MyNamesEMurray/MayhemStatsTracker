@@ -105,7 +105,7 @@ const rows = (pairs: [string, string | null | undefined][]) =>
     .join("")}</table>`;
 
 const button = (href: string, label: string) =>
-  `<a href="${esc(href)}" style="display:inline-block;background:#c89b3c;color:#0b0e14;text-decoration:none;font-size:15px;font-weight:700;padding:12px 24px;border-radius:8px;margin:4px 0 6px">${esc(label)}</a>`;
+  `<a href="${esc(href)}" style="display:inline-block;background:#27231a;border:1px solid #6a5528;color:#c89b3c;text-decoration:none;font-size:15px;font-weight:600;padding:11px 22px;border-radius:8px;margin:4px 0 6px">${esc(label)}</a>`;
 
 // `title` is HTML already
 const frame = (title: string, body: string, footer: string) => `

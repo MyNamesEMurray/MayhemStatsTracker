@@ -17,13 +17,48 @@
     <link rel="stylesheet" href="/data/portal.css" />
   </head>
   <body>
-    <main>
-      <a class="back" href="/">← Back to the stats</a>
+    <!-- The site's header, as website/src/App.tsx draws it -->
+    <header class="site">
+      <div class="wrap">
+        <a class="logo" href="/">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5" />
+            <line x1="13" x2="19" y1="19" y2="13" />
+            <line x1="16" x2="20" y1="16" y2="20" />
+            <line x1="19" x2="21" y1="21" y2="19" />
+            <polyline points="14.5 6.5 18 3 21 3 21 6 17.5 10" />
+            <line x1="5" x2="9" y1="14" y2="18" />
+            <line x1="7" x2="4" y1="17" y2="20" />
+            <line x1="3" x2="5" y1="19" y2="21" />
+          </svg>
+          <span>MAYHEM<b>STATS</b></span>
+        </a>
+        <nav aria-label="Site">
+          <a href="/">Champions</a>
+          <a href="/?tab=augments">Augments</a>
+          <a href="/?tab=compare">Compare</a>
+          <a href="/community/">Community</a>
+          <a href="/data/" aria-current="page">API</a>
+        </nav>
+        <a class="button gold download" href="/download/">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <path d="M12 3v12" />
+            <path d="m7 10 5 5 5-5" />
+            <path d="M4 21h16" />
+          </svg>
+          Download app
+        </a>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="title">
+        <h1>Data &amp; API</h1>
+        <span>ARAM Mayhem · downloads updated daily</span>
+      </div>
       <nav class="tabs" aria-label="Data">
         <a href="/data/" aria-current="page">Downloads and access</a>
         <a href="/data/api/">API guide</a>
       </nav>
-      <h1>ARAM Mayhem data</h1>
       <p>
         Everything here is free for non-commercial use, with credit to MayhemStats. Paid tools and
         services can't use it. Monetized videos and articles can. The
@@ -35,9 +70,23 @@
         Wins, games and combat totals for each champion, augment and item, one JSON file per patch.
         Updated daily. No account needed.
       </p>
-      <ul id="downloads" class="plain">
-        <li>Loading…</li>
-      </ul>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Patch</th>
+              <th>Matches</th>
+              <th>Size</th>
+              <th><span class="unseen">Download</span></th>
+            </tr>
+          </thead>
+          <tbody id="downloads">
+            <tr>
+              <td colspan="4">Loading…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <h2 id="which">Which one do you need?</h2>
       <div class="options">
@@ -102,14 +151,20 @@
       </p>
 
       <footer>
+        <nav aria-label="More">
+          <a href="/guide/">ARAM Mayhem guide</a>
+          <a href="/about/">About &amp; methodology</a>
+          <a href="/community/">Community Impact</a>
+          <a href="/data/">Data &amp; API</a>
+          <a href="/data/terms/">Data terms</a>
+          <a href="/privacy/">Privacy</a>
+          <a href="/download/">Download MayhemStats Tracker</a>
+          <a href="https://github.com/MyNamesEMurray/MayhemStatsTracker">GitHub</a>
+        </nav>
         <p>
           MayhemStats isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot
           Games or anyone officially involved in producing or managing League of Legends. League of
           Legends and Riot Games are trademarks or registered trademarks of Riot Games, Inc.
-        </p>
-        <p>
-          <a href="/">Stats</a> · <a href="/data/terms/">Data terms</a> ·
-          <a href="/privacy/">Privacy</a> · <a href="/about/">About</a>
         </p>
       </footer>
     </main>

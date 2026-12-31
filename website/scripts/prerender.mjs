@@ -33,6 +33,7 @@ import {
   relative,
   winRateRange,
 } from "../src/lib/championSummary.ts";
+import { patchWindow } from "../src/lib/patchWindow.ts";
 import { championSlug } from "../src/lib/slug.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -197,17 +198,22 @@ function writeDataFiles({ patches, championRows, augmentRows, itemRows, champion
 }
 
 async function main() {
-  const [championRows, versions] = await Promise.all([
+  const [allChampionRows, versions] = await Promise.all([
     fetchAllRows("champion_stats", "patch,queue_id,champion_id"),
     fetchJson("https://ddragon.leagueoflegends.com/api/versions.json"),
   ]);
-  // Every game has champions, so this is every patch the other two can hold
+  const patches = patchWindow(
+    [...new Set(allChampionRows.map((r) => r.patch))].sort((a, b) => comparePatches(b, a)),
+    (patch) =>
+      allChampionRows.reduce((sum, r) => (r.patch === patch ? sum + r.games : sum), 0) / 10,
+  );
+  const championRows = allChampionRows.filter((r) => patches.includes(r.patch));
   const [augmentRows, itemRows] = await fetchByPatch(
     [
       ["augment_stats", "patch,queue_id,augment_id,champion_id"],
       ["item_stats", "patch,queue_id,champion_id,item_id"],
     ],
-    [...new Set(championRows.map((r) => r.patch))],
+    patches,
   );
   const [ddragon, cherry, itemsJson] = await Promise.all([
     fetchJson(`https://ddragon.leagueoflegends.com/cdn/${versions[0]}/data/en_US/champion.json`),
@@ -253,8 +259,7 @@ async function main() {
     .filter((tag) => !tag.includes("/fonts/inter.css"))
     .join("\n    ");
 
-  const patches = [...new Set(championRows.map((r) => r.patch))];
-  const latestPatch = patches.sort((a, b) => comparePatches(b, a))[0];
+  const patchSpan = `${formatPatch(patches[patches.length - 1])}–${formatPatch(patches[0])}`;
   const buildDate = new Date().toISOString().slice(0, 10);
 
   writeDataFiles({ patches, championRows, augmentRows, itemRows, championNames });
@@ -455,7 +460,7 @@ ${PAGE_STYLE}
             ${raritySection || `<p>No augment has a winning record over ${AUGMENT_MIN_PICKS}+ picks on ${esc(name)} yet, so there is nothing worth recommending here.</p>`}
       <h2>Most-built items</h2>
       ${itemRowsHtml ? `<table>\n        <thead><tr><th>Item</th><th>Games</th><th>Score</th><th>Win rate</th></tr></thead>\n        <tbody>\n              ${itemRowsHtml}\n        </tbody>\n      </table>` : `<p>Item counts appear once an item reaches ${ITEM_MIN_PICKS} games on ${esc(name)}.</p>`}
-      <p><em>Updated ${buildDate} · data through patch ${formatPatch(latestPatch)} · entries under ${ITEM_MIN_PICKS} games, or with a losing record, are not shown at all. Score is the win rate the record supports out of 100 - the floor of a 95% confidence interval - so a perfect record over a handful of games ranks below a solid one over hundreds. Components are left out; items that transform, like Manamune, are not components.</em></p>
+      <p><em>Updated ${buildDate} · patches ${patchSpan} · entries under ${ITEM_MIN_PICKS} games, or with a losing record, are not shown at all. Score is the win rate the record supports out of 100 - the floor of a 95% confidence interval - so a perfect record over a handful of games ranks below a solid one over hundreds. Components are left out; items that transform, like Manamune, are not components.</em></p>
       <p>More champions: ${crossLinks}</p>
       <p><a href="/guide/">ARAM Mayhem guide</a> · <a href="/about/">How these stats work</a> · <a href="/privacy/">Privacy</a></p>
       <p style="font-size:0.75rem">MayhemStats isn't endorsed by Riot Games. League of Legends and Riot Games are trademarks or registered trademarks of Riot Games, Inc.</p>

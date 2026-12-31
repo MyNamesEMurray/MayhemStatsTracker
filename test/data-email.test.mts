@@ -89,7 +89,6 @@ describe("requestEmail", () => {
     };
     const { subject, html } = requestEmail({ ...base, requests: [waiting, later] });
     assert.equal(subject, "Updated: octocat requested: API KEY + OTHER DATA");
-    assert.match(html, /replaces the earlier email/);
     assert.match(html, /12-31-2026 at 1:37 PM EST · still waiting/);
     assert.match(html, /07-01-2026 at 12:05 AM EDT</);
     assert.ok(!requestEmail(base).html.includes("still waiting"));

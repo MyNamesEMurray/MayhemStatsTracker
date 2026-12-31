@@ -247,8 +247,7 @@ export function requestEmail({
     html: frame(
       `<span style="font-size:16px;font-weight:600;color:#94a0b8">${esc(github.login)} requested:</span><br />
       <span style="color:#c89b3c">${kinds.map(esc).join("<br />")}</span>`,
-      `${updated ? `<div style="${TEXT};margin:0 0 16px">This replaces the earlier email about ${esc(github.login)}.</div>` : ""}
-      ${requests.map(requestPanel).join("")}
+      `${requests.map(requestPanel).join("")}
       ${button(`${PORTAL}#review`, requests.length === 1 ? "Review the request" : `Review all ${requests.length} requests`)}
       <div style="height:14px"></div>
       ${warning}

@@ -22,6 +22,8 @@ select round(percentile_cont(0.9999) within group (order by v)::numeric, 1) as p
 | `review` | Approve/deny quarantined games in bulk from the review queue page. |
 | `quarantine-digest` | Every 6 hours, emails a summary of what's pending with a link to the review queue - only when something new has arrived. |
 | `delete-contributions` | Erases one contributor token's games on request. |
+| `data-portal` | Accounts, API keys and data requests for mayhemstats.com/data/, and the maintainer's review of them. |
+| `data-api` | The public data API. Takes an API key made on the portal. |
 
 ## The digest email
 
@@ -63,3 +65,43 @@ Treat the link like a password: anyone holding it can approve or deny
 quarantined games until it expires. To revoke every outstanding link at once,
 change `review_secret` in `admin_config` - that also invalidates the approve
 and deny links in any digest email already sent.
+
+## Setting up the data portal
+
+The portal needs these once, in this order. Until they are done the page's
+sign-in fails, so do them before the website deploys with `/data/` in it.
+
+1. Apply the `data_portal` migrations.
+2. On GitHub, create an OAuth app (Settings → Developer settings → OAuth Apps).
+   Homepage `https://mayhemstats.com`, callback
+   `https://lmzenzxbhotszvwsnhlm.supabase.co/auth/v1/callback`.
+3. In Supabase, Authentication → Sign In / Providers: turn on GitHub with that
+   app's client ID and secret, and turn off Email.
+4. Authentication → URL Configuration: add `https://mayhemstats.com/data/` to
+   the redirect URLs.
+5. Deploy `data-portal` and `data-api` with **Verify JWT off**
+   (`--no-verify-jwt`). Each checks its own caller, and an API key is not a JWT.
+   `data-api` imports `../data-portal/validate.ts`, so deploy with the CLI or
+   include that file.
+6. Name the maintainer, using the numeric `id` from
+   `https://api.github.com/users/<your username>`:
+
+```sql
+insert into admin_config (key, value) values ('data_admin_github_id', '<id>')
+on conflict (key) do update set value = excluded.value;
+```
+
+New requests are emailed to the maintainer, and answers to whoever asked, using
+the digest's `resend_api_key`, `notify_email` and `digest_from`. Replies to those
+answers go to `data_reply_to`, if it's set. Review requests on `/data/` while
+signed in with the maintainer's account.
+
+To lift a block:
+
+```sql
+delete from data_blocks where github_id = '<id>';
+```
+
+Changing the terms means editing `website/public/data/terms/`, bumping
+`TERMS_VERSION` in `data-portal/validate.ts`, and redeploying both functions.
+Every key then stops until its owner agrees again.

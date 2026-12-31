@@ -7,3 +7,8 @@
 /review/*
   X-Frame-Options: DENY
   Cache-Control: no-store
+
+# The data portal shows API keys and approves requests
+/data/
+  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'self'; connect-src 'self' https://lmzenzxbhotszvwsnhlm.supabase.co; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'

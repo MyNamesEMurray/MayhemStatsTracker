@@ -811,6 +811,9 @@ export default function App() {
               >
                 Community Impact
               </a>
+              <a href="/data/" className="hover:text-lol-gold">
+                Data &amp; API
+              </a>
               <a href="/privacy/" className="hover:text-lol-gold">
                 Privacy
               </a>

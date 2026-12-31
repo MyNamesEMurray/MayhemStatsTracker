@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ARAM Mayhem Data and API - MayhemStats</title>
+    <meta
+      name="description"
+      content="Download ARAM Mayhem champion, augment and item totals, or ask for a free API key or de-identified match records from MayhemStats."
+    />
+    <meta name="referrer" content="strict-origin" />
+    <link rel="canonical" href="https://mayhemstats.com/data/" />
+    <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/fonts/inter.css" />
+    <link rel="icon" type="image/png" href="/icon.png" />
+    <link rel="stylesheet" href="/page.css" />
+    <link rel="stylesheet" href="/data/portal.css" />
+  </head>
+  <body>
+    <main>
+      <a class="back" href="/">← Back to the stats</a>
+      <h1>ARAM Mayhem data</h1>
+      <p>
+        Everything here is free for non-commercial use, with credit to MayhemStats. Paid tools and
+        services can't use it. Monetized videos and articles can. The
+        <a href="/data/terms/">data terms</a> have the details.
+      </p>
+
+      <h2>Download totals</h2>
+      <p>
+        Wins, games and combat totals for each champion, augment and item, one JSON file per patch.
+        Updated daily. No account needed.
+      </p>
+      <ul id="downloads" class="plain">
+        <li>Loading…</li>
+      </ul>
+
+      <h2 id="account-heading">API access and match records</h2>
+      <p id="message" role="status" aria-live="polite" hidden></p>
+      <div id="account"><p>Loading…</p></div>
+      <noscript
+        ><p>
+          Signing in needs JavaScript. The downloads above are also at
+          <a href="/data/files/index.json">/data/files/index.json</a>.
+        </p></noscript
+      >
+
+      <h2 id="api">Using the API</h2>
+      <p>
+        Once your key is approved, send it in the <code>Authorization</code> header. Each account
+        can make 60 requests a minute and 2,000 a day.
+      </p>
+      <pre><code>curl -H "Authorization: Bearer YOUR_KEY" \
+  "https://lmzenzxbhotszvwsnhlm.supabase.co/functions/v1/data-api/totals/champions?patch=26.24"</code></pre>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>What it returns</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/totals/champions</code></td>
+              <td>Each champion</td>
+            </tr>
+            <tr>
+              <td><code>/totals/augments</code></td>
+              <td>Each augment, across all champions</td>
+            </tr>
+            <tr>
+              <td><code>/totals/champion-augments</code></td>
+              <td>Each augment on each champion</td>
+            </tr>
+            <tr>
+              <td><code>/totals/champion-items</code></td>
+              <td>Each item players finished the game with, on each champion</td>
+            </tr>
+            <tr>
+              <td><code>/totals/matchups</code></td>
+              <td>Each champion against each opponent</td>
+            </tr>
+            <tr>
+              <td><code>/matches/REQUEST_ID</code></td>
+              <td>The match records from your approved request</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Totals need a <code>patch</code>. If a response has a <code>next_offset</code>, call again
+        with <code>offset</code> set to it. Match records work the same way with
+        <code>next_after</code> and <code>after</code>. Champions, augments and items are Riot's
+        numeric IDs, and values are totals rather than averages.
+      </p>
+
+      <footer>
+        <p>
+          MayhemStats isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot
+          Games or anyone officially involved in producing or managing League of Legends. League of
+          Legends and Riot Games are trademarks or registered trademarks of Riot Games, Inc.
+        </p>
+        <p>
+          <a href="/">Stats</a> · <a href="/data/terms/">Data terms</a> ·
+          <a href="/privacy/">Privacy</a> · <a href="/about/">About</a>
+        </p>
+      </footer>
+    </main>
+    <script type="module" src="/data/portal.js"></script>
+  </body>
+</html>

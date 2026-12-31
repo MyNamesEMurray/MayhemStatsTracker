@@ -34,22 +34,24 @@ const esc = (s: unknown) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-// A failure is logged and swallowed: the request is saved either way and shows
-// on the review page
-async function notify(supabase: any, login: string, request: any) {
+const wants = (request: any) =>
+  request.kind === "key"
+    ? "an API key"
+    : request.kind === "matches"
+      ? `${request.record_count} matches from ${request.patches.join(", ")} for ${request.project_name}`
+      : `other data for ${request.project_name}`;
+
+// To the maintainer when `to` is null. A failure is logged and swallowed: what
+// the email is about is already saved, and shows on the portal either way.
+async function sendEmail(supabase: any, to: string | null, subject: string, html: string) {
   try {
     const cfg = await supabase
       .from("admin_config")
       .select("key, value")
       .in("key", ["notify_email", "digest_from", "resend_api_key"]);
     const conf = new Map<string, string>((cfg.data ?? []).map((r: any) => [r.key, r.value]));
-    if (!conf.get("resend_api_key") || !conf.get("notify_email")) return;
-    const wants =
-      request.kind === "key"
-        ? "an API key"
-        : request.kind === "matches"
-          ? `${request.record_count} matches from ${request.patches.join(", ")} for ${request.project_name}`
-          : `other data for ${request.project_name}`;
+    const recipient = to ?? conf.get("notify_email");
+    if (!conf.get("resend_api_key") || !recipient) return;
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
@@ -58,17 +60,43 @@ async function notify(supabase: any, login: string, request: any) {
       },
       body: JSON.stringify({
         from: conf.get("digest_from") ?? "MayhemStats <onboarding@resend.dev>",
-        to: [conf.get("notify_email")],
-        subject: `MayhemStats: data request from ${login}`,
-        html: `<p><strong>${esc(login)}</strong> asked for ${esc(wants)}.</p>
-          <p style="white-space:pre-wrap">${esc(request.purpose)}</p>
-          <p><a href="${PORTAL}#review">Review it on the data portal</a></p>`,
+        to: [recipient],
+        subject,
+        html,
       }),
     });
-    if (!res.ok) console.error(`request email: resend error ${res.status}`);
+    if (!res.ok) console.error(`email: resend error ${res.status}`);
   } catch (err) {
-    console.error("request email failed", err);
+    console.error("email failed", err);
   }
+}
+
+// Tells whoever asked what was decided
+async function emailDecision(supabase: any, id: string) {
+  const { data: request } = await supabase
+    .from("data_requests")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  if (!request) return;
+  const { data } = await supabase.auth.admin.getUserById(request.user_id);
+  if (!data?.user?.email) return;
+  const [subject, line] = {
+    approved: ["Your request was approved", `You asked for ${wants(request)}, and it's approved.`],
+    denied: [
+      "About your request",
+      `You asked for ${wants(request)}. We can't share that this time.`,
+    ],
+    revoked: ["Your access has ended", `Your access to ${wants(request)} has ended.`],
+  }[request.status as "approved" | "denied" | "revoked"];
+  await sendEmail(
+    supabase,
+    data.user.email,
+    `MayhemStats: ${subject}`,
+    `<p>${esc(line)}</p>
+      ${request.note ? `<p style="white-space:pre-wrap">${esc(request.note)}</p>` : ""}
+      <p><a href="${PORTAL}">Open the data portal</a></p>`,
+  );
 }
 
 Deno.serve(async (req: Request) => {
@@ -233,7 +261,14 @@ Deno.serve(async (req: Request) => {
       return json({ error: "You already have a request waiting for review." }, 409);
     }
     if (ins.error) return failed("request", ins.error);
-    await notify(supabase, github.login, parsed.request);
+    await sendEmail(
+      supabase,
+      null,
+      `MayhemStats: data request from ${github.login}`,
+      `<p><strong>${esc(github.login)}</strong> asked for ${esc(wants(parsed.request))}.</p>
+        <p style="white-space:pre-wrap">${esc(parsed.request.purpose)}</p>
+        <p><a href="${PORTAL}#review">Review it on the data portal</a></p>`,
+    );
     return json({ ok: true });
   }
 
@@ -275,7 +310,9 @@ Deno.serve(async (req: Request) => {
       p_count: count,
     });
     if (done.error) return failed("decide", done.error);
-    return done.data === "ok" ? json({ ok: true }) : json({ error: done.data }, 409);
+    if (done.data !== "ok") return json({ error: done.data }, 409);
+    await emailDecision(supabase, body.id);
+    return json({ ok: true });
   }
 
   return json({ error: "bad action" }, 400);

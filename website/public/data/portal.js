@@ -217,7 +217,7 @@ function askForKeyCard(me) {
       { className: "card" },
       el("h3", { textContent: "API key" }),
       el("p", {
-        textContent: `Your request is waiting for review. Sent ${day(waiting.created_at)}. Check back here for the answer.`,
+        textContent: `Your request is waiting for review. Sent ${day(waiting.created_at)}. We'll email you the answer.`,
       }),
       cancelButton(waiting),
     );
@@ -234,7 +234,8 @@ function askForKeyCard(me) {
     field("Why do you want it?", reason),
     el("p", {
       id: "key_reason_hint",
-      textContent: "“Just curious” is a totally valid reason!",
+      textContent:
+        "API access is free. We ask so we can see how people use it and whether it's worth keeping. “Just curious” is a totally valid reason!",
     }),
     button(
       "Request API key",
@@ -380,7 +381,7 @@ function requestForm() {
         record_count: Number(count.value),
       });
       await render();
-      say("Request sent. Check back here for the answer.");
+      say("Request sent. We'll email you the answer.");
     } catch (err) {
       say(err.message);
     } finally {

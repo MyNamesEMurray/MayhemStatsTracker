@@ -549,13 +549,18 @@ async function render() {
   const pending = other.some((r) => r.status === "pending");
   $("account").replaceChildren(
     el("p", { textContent: `Signed in as ${me.login}.` }),
-    me.agreed ? keyCard(me) : termsCard(me),
-    ...other.map(requestCard),
-    ...(me.agreed && !pending ? [requestForm()] : []),
+    el(
+      "div",
+      { className: "cols" },
+      el("div", {}, me.agreed ? keyCard(me) : termsCard(me), ...other.map(requestCard)),
+      me.agreed && !pending ? requestForm() : null,
+    ),
     ...(me.admin
       ? [
           el("h2", { id: "review", textContent: "Requests to review" }),
-          ...(review.length ? review.map(reviewCard) : [el("p", { textContent: "None waiting." })]),
+          review.length
+            ? el("div", { className: "cols" }, ...review.map(reviewCard))
+            : el("p", { textContent: "None waiting." }),
         ]
       : []),
     button("Sign out", signOut),

@@ -173,7 +173,7 @@ export default function CommunityImpact({
           delta={plus(growth?.new_games_30d)}
         />
         <StatTile
-          label="Gameplay analyzed"
+          label="Time played"
           value={totals ? `${formatHours(hours)} h` : "-"}
           delta={plus(growth && Math.round(growth.new_seconds_30d / 3600), " h")}
         />
@@ -184,7 +184,7 @@ export default function CommunityImpact({
       </div>
 
       <p className={`${LABEL} mb-2`}>Coverage</p>
-      <div className="grid grid-cols-2 min-[881px]:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 min-[881px]:grid-cols-3 gap-4 max-[880px]:[&>:last-child]:col-span-2">
         <StatTile
           label="Champion matchups"
           value={coverage ? coverage.matchups.toLocaleString() : "-"}
@@ -194,7 +194,7 @@ export default function CommunityImpact({
       </div>
 
       <p className={`${LABEL} mb-2`}>Averages</p>
-      <div className="grid grid-cols-2 min-[881px]:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 min-[881px]:grid-cols-3 gap-4 max-[880px]:[&>:last-child]:col-span-2">
         <StatTile
           label="Game length (mean)"
           value={
@@ -234,8 +234,9 @@ export default function CommunityImpact({
             {/* One grid column per week, so the marker overlay shares the track
                 sizing and each rule lands in the gap before its week's bar */}
             <div className="relative">
+              {/* Top padding holds two rows: patch labels, then the tallest bar's count */}
               <div
-                className="grid items-end h-28 pt-4"
+                className="grid items-end h-32 pt-8"
                 style={{
                   gridTemplateColumns: `repeat(${CHART_WEEKS}, minmax(0, 1fr))`,
                   gap: BAR_GAP,

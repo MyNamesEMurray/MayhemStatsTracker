@@ -108,6 +108,9 @@ svg {
   color: var(--color-lol-text);
   font-size: 13px;
   font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow-wrap: normal;
   transition: color 150ms;
 }
 .site nav a:hover {
@@ -128,7 +131,7 @@ svg {
   }
 }
 @media (max-width: 767px) {
-  .download {
+  .site .download {
     margin-left: auto;
   }
   .site nav {
@@ -148,6 +151,17 @@ svg {
   .site nav a {
     justify-content: center;
     padding-inline: 0.25rem;
+  }
+}
+.narrow {
+  display: none;
+}
+@media (max-width: 380px) {
+  .wide {
+    display: none;
+  }
+  .narrow {
+    display: inline;
   }
 }
 @media (max-width: 360px) {

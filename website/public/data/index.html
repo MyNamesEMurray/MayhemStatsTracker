@@ -39,6 +39,44 @@
         <li>Loading…</li>
       </ul>
 
+      <h2 id="which">Which one do you need?</h2>
+      <div class="options">
+        <div class="card">
+          <h3>Downloads</h3>
+          <p><strong>Free for anyone.</strong> No account.</p>
+          <ul>
+            <li>Each champion</li>
+            <li>Each augment on each champion</li>
+            <li>Each item on each champion</li>
+            <li>The newest 5 patches, as files</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>API key</h3>
+          <p><strong>Quick request.</strong> Any reason will do.</p>
+          <ul>
+            <li>Everything in the downloads</li>
+            <li>Augments across all champions</li>
+            <li>Champion matchups</li>
+            <li>Every patch, with only the columns and champions you pick</li>
+          </ul>
+          <p><a href="/data/api/#build">Look at the data first</a></p>
+        </div>
+        <div class="card">
+          <h3>Other data</h3>
+          <p><strong>Reviewed by hand.</strong> Tell us about your project.</p>
+          <ul>
+            <li>Individual matches with nothing that identifies players</li>
+            <li>Totals the API doesn't have, like win rate by game length</li>
+          </ul>
+        </div>
+      </div>
+      <p>
+        Wins, games or picks come with all of the totals. Champions and augments also have kills,
+        deaths, assists and damage. We don't have player names, ranks or shielding, so nobody can
+        get those.
+      </p>
+
       <h2 id="account-heading">API access and match records</h2>
       <p id="message" role="status" aria-live="polite" hidden></p>
       <div id="account"><p>Loading…</p></div>
@@ -59,8 +97,8 @@
 
       <h2 id="api">Using the API</h2>
       <p>
-        The <a href="/data/api/">API guide</a> explains every endpoint, and has a builder that shows
-        you real rows and writes the call for you. You can try it before you have a key.
+        The <a href="/data/api/">API guide</a> explains every endpoint, and has a helper that shows
+        sample rows and writes the call for you to run with your key.
       </p>
 
       <footer>

@@ -24,6 +24,9 @@ const STATUS = {
   cancelled: "Cancelled",
 };
 
+// Reasons shorter than this get a second look before they are sent
+const SHORT_REASON = 60;
+
 const $ = (id) => document.getElementById(id);
 let files = { patches: [], champions: {} };
 
@@ -231,6 +234,12 @@ function askForKeyCard(me) {
     el("h3", { textContent: "API key" }),
     last ? el("p", { textContent: `Your last request: ${STATUS[last.status]}.` }) : null,
     last?.note ? el("p", { className: "purpose", textContent: last.note }) : null,
+    el(
+      "p",
+      {},
+      "A key gets you champion, augment, item and matchup totals for every patch. ",
+      el("a", { href: "/data/api/#build", textContent: "See the data before you ask" }),
+    ),
     field("Why do you want it?", reason),
     el("p", {
       id: "key_reason_hint",
@@ -309,7 +318,6 @@ function requestForm() {
   const purpose = el("textarea", {
     id: "purpose",
     required: true,
-    minLength: 20,
     maxLength: 2000,
   });
   const patches = files.patches.map((p) =>
@@ -352,21 +360,51 @@ function requestForm() {
     count.disabled = matchFields.hidden;
   });
   const send = el("button", { type: "submit", className: "main", textContent: "Send request" });
+  // A short answer is allowed, but only after a second look at it
+  const nudge = el("div", { className: "nudge", hidden: true });
+  nudge.setAttribute("role", "alert");
+  let warnedAbout = null;
+  const reset = () => {
+    nudge.hidden = true;
+    send.textContent = "Send request";
+  };
+  purpose.addEventListener("input", reset);
   const form = el(
     "form",
     { className: "card" },
     el("h3", { textContent: "Ask for other data" }),
-    el("p", { textContent: "For anything the downloads and API totals don't cover." }),
+    el(
+      "p",
+      {},
+      "For individual matches, or totals the API doesn't have. If it's in the ",
+      el("a", { href: "/data/api/#endpoints", textContent: "list of what the API covers" }),
+      ", you only need a key.",
+    ),
     field("What do you need?", kind),
     field("Project name", name),
     field("Project link, if you have one", url),
     field("What is it for?", use),
     field("What data do you want, and why?", purpose),
     matchFields,
+    nudge,
     send,
   );
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    const reason = purpose.value.trim();
+    if (reason.length < SHORT_REASON && warnedAbout !== reason) {
+      warnedAbout = reason;
+      nudge.replaceChildren(
+        el("strong", { textContent: "Is this enough to go on?" }),
+        el("p", {
+          textContent:
+            "Someone reads every request, and one that doesn't say what the data is for will probably be denied. Add a sentence or two about your project, or send it as it is.",
+        }),
+      );
+      nudge.hidden = false;
+      send.textContent = "Send anyway";
+      return;
+    }
     send.disabled = true;
     say("");
     try {

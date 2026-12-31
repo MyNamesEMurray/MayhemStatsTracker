@@ -273,7 +273,7 @@ async function start(root) {
       const calls = Math.max(1, Math.ceil(total / PAGE));
       state.rows = rows;
       status.textContent = total
-        ? `Showing ${rows.length} of ${total.toLocaleString()} rows. Getting them all takes ${calls} ${calls === 1 ? "call" : "calls"}.`
+        ? `${rows.length} sample rows of ${total.toLocaleString()}. Getting them all takes ${calls} ${calls === 1 ? "call" : "calls"} with your key.`
         : "No rows for this choice.";
       showRows(rows);
       showCode();
@@ -368,10 +368,10 @@ async function start(root) {
       championField,
     ),
     group("2. Tap the columns you want", chips),
-    el("p", { className: "step", textContent: "3. Check your table" }),
+    el("p", { className: "step", textContent: "3. See what comes back" }),
     status,
     preview,
-    group("4. Copy your code", languages),
+    group("4. Copy the code to run yourself", languages),
     el("pre", {}, code),
     copy,
   );

@@ -202,3 +202,27 @@ th[draggable] {
 .hint {
   opacity: 0.75;
 }
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.options .card {
+  margin: 0;
+}
+.options li {
+  margin-bottom: 0.35rem;
+  font-size: 0.9rem;
+}
+.nudge {
+  background: #3b2b12;
+  color: #fbbf24;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.85rem;
+}
+.nudge p {
+  margin: 0.25rem 0 0;
+}

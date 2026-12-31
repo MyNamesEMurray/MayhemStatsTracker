@@ -48,7 +48,7 @@ async function sendEmail(supabase: any, to: string | null, subject: string, html
     const cfg = await supabase
       .from("admin_config")
       .select("key, value")
-      .in("key", ["notify_email", "digest_from", "resend_api_key"]);
+      .in("key", ["notify_email", "digest_from", "resend_api_key", "data_reply_to"]);
     const conf = new Map<string, string>((cfg.data ?? []).map((r: any) => [r.key, r.value]));
     const recipient = to ?? conf.get("notify_email");
     if (!conf.get("resend_api_key") || !recipient) return;
@@ -61,6 +61,8 @@ async function sendEmail(supabase: any, to: string | null, subject: string, html
       body: JSON.stringify({
         from: conf.get("digest_from") ?? "MayhemStats <onboarding@resend.dev>",
         to: [recipient],
+        // Undefined is left out of the JSON, and replies go to the sender
+        reply_to: to ? conf.get("data_reply_to") : undefined,
         subject,
         html,
       }),

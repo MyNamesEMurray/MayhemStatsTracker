@@ -91,8 +91,10 @@ insert into admin_config (key, value) values ('data_admin_github_id', '<id>')
 on conflict (key) do update set value = excluded.value;
 ```
 
-New requests are emailed to the maintainer, and answers to whoever asked, using the digest's `resend_api_key`, `notify_email`
-and `digest_from`. Review them on `/data/` while signed in with that account.
+New requests are emailed to the maintainer, and answers to whoever asked, using
+the digest's `resend_api_key`, `notify_email` and `digest_from`. Replies to those
+answers go to `data_reply_to`, if it's set. Review requests on `/data/` while
+signed in with the maintainer's account.
 
 To lift a block:
 

@@ -96,10 +96,10 @@ function afterKey(keys, last) {
 // ARAM Mayhem only. Mayhem Classic games sit in the same views with their own
 // near-disjoint item pool, and a page headed "ARAM Mayhem" must not quote them;
 // the live site defaults to the same queue.
-function fetchPageRows(view, order, last) {
+function fetchPageRows(view, order, last, patch) {
   const after = last ? afterKey(order.split(","), last) : "";
   return fetchJson(
-    `${SUPABASE_URL}/rest/v1/${view}?select=*&queue_id=eq.${QUEUE_ID_MAYHEM}&order=${order}${after}`,
+    `${SUPABASE_URL}/rest/v1/${view}?select=*&queue_id=eq.${QUEUE_ID_MAYHEM}${patch ? `&patch=eq.${patch}` : ""}&order=${order}${after}`,
     {
       apikey: SUPABASE_ANON_KEY,
       Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
@@ -108,14 +108,35 @@ function fetchPageRows(view, order, last) {
   );
 }
 
-async function fetchAllRows(view, order) {
+async function fetchAllRows(view, order, patch) {
   const out = [];
   for (let last; ; ) {
-    const rows = await fetchPageRows(view, order, last);
+    const rows = await fetchPageRows(view, order, last, patch);
     out.push(...rows);
     if (rows.length < 1000) return out;
     last = rows[rows.length - 1];
   }
+}
+
+// The per-champion grains are most of a million rows, and one long walk over
+// them was nearly all of the build. Each patch is its own walk instead, a few
+// at a time so a build doesn't crowd out the live site. Results come back in
+// the order asked for, whichever finishes first.
+const PARALLEL = 8;
+
+async function fetchByPatch(grains, patches) {
+  const jobs = grains.flatMap(([view, order]) => patches.map((patch) => [view, order, patch]));
+  const done = [];
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: PARALLEL }, async () => {
+      while (next < jobs.length) {
+        const i = next++;
+        done[i] = await fetchAllRows(...jobs[i]);
+      }
+    }),
+  );
+  return grains.map((_, g) => done.slice(g * patches.length, (g + 1) * patches.length).flat());
 }
 
 const esc = (s) =>
@@ -176,12 +197,18 @@ function writeDataFiles({ patches, championRows, augmentRows, itemRows, champion
 }
 
 async function main() {
-  const [championRows, augmentRows, itemRows, versions] = await Promise.all([
+  const [championRows, versions] = await Promise.all([
     fetchAllRows("champion_stats", "patch,queue_id,champion_id"),
-    fetchAllRows("augment_stats", "patch,queue_id,augment_id,champion_id"),
-    fetchAllRows("item_stats", "patch,queue_id,champion_id,item_id"),
     fetchJson("https://ddragon.leagueoflegends.com/api/versions.json"),
   ]);
+  // Every game has champions, so this is every patch the other two can hold
+  const [augmentRows, itemRows] = await fetchByPatch(
+    [
+      ["augment_stats", "patch,queue_id,augment_id,champion_id"],
+      ["item_stats", "patch,queue_id,champion_id,item_id"],
+    ],
+    [...new Set(championRows.map((r) => r.patch))],
+  );
   const [ddragon, cherry, itemsJson] = await Promise.all([
     fetchJson(`https://ddragon.leagueoflegends.com/cdn/${versions[0]}/data/en_US/champion.json`),
     fetchJson(

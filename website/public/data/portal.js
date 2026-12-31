@@ -170,8 +170,16 @@ async function portal(action, body = {}) {
 
 // ---- What's on the page ----
 
+// How to sign up and what for, which someone signed in has already done
+function showIntro(shown) {
+  $("how").hidden = $("which").hidden = !shown;
+  $("yours").hidden = shown;
+}
+
 function showSignIn() {
-  $("account").replaceChildren(
+  showIntro(true);
+  $("account").replaceChildren();
+  $("sign-in").replaceChildren(
     el("p", {
       textContent:
         "Sign in to ask for a free API key, or for data that isn't in the downloads. Every request is read by a person.",
@@ -377,8 +385,12 @@ function requestForm() {
       el("legend", { textContent: "Patches, up to 5" }),
       ...patches.map((box) => el("label", { className: "check" }, box, box.value)),
     ),
-    field("Only games with this champion", champion),
-    field("How many matches, up to 5,000", count),
+    el(
+      "div",
+      { className: "fields" },
+      field("Only games with this champion", champion),
+      field("How many matches, up to 5,000", count),
+    ),
     el("p", {
       textContent:
         "You get a random sample. Each match has its patch, length in minutes, and for each player the champion, team, result, kills, deaths, assists, gold, items and augments.",
@@ -400,10 +412,14 @@ function requestForm() {
       el("a", { href: "/data/api/#endpoints", textContent: "list of what the API covers" }),
       ", you only need a key.",
     ),
-    field("What do you need?", kind),
-    field("Project name", name),
-    field("Project link, if you have one", url),
-    field("What is it for?", use),
+    el(
+      "div",
+      { className: "fields" },
+      field("What do you need?", kind),
+      field("What is it for?", use),
+      field("Project name", name),
+      field("Project link, if you have one", url),
+    ),
     field("What data do you want, and why?", purpose),
     matchFields,
     send,
@@ -547,6 +563,7 @@ async function render() {
   // The key's own request shows in its card
   const other = me.requests.filter((r) => r.kind !== "key");
   const pending = other.some((r) => r.status === "pending");
+  showIntro(false);
   $("account").replaceChildren(
     el("p", { textContent: `Signed in as ${me.login}.` }),
     el(
@@ -587,6 +604,9 @@ try {
   if (location.hash === "#review") $("review")?.scrollIntoView();
 } catch (err) {
   if (!(await accessToken())) showSignIn();
-  else $("account").replaceChildren(button("Try again", render), button("Sign out", signOut));
+  else {
+    showIntro(false);
+    $("account").replaceChildren(button("Try again", render), button("Sign out", signOut));
+  }
   say(err.message);
 }

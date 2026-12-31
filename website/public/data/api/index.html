@@ -65,18 +65,33 @@
         each patch. It's free for non-commercial use, with credit to MayhemStats.
       </p>
 
-      <h2 id="start">Get started</h2>
-      <ol>
-        <li>
-          Read the <a href="/data/terms/">data terms</a>. You'll need to agree to them before you
-          can request a key.
-        </li>
-        <li><a href="/data/">Sign in with GitHub and request a key</a>.</li>
-        <li>When it's approved, create your key and copy it. It's only shown once.</li>
-        <li>
-          Use the helper below to write your call, then run it on your computer with your key.
-        </li>
-      </ol>
+      <div class="cols">
+        <section>
+          <h2 id="start">Get started</h2>
+          <ol>
+            <li>
+              Read the <a href="/data/terms/">data terms</a>. You'll need to agree to them before
+              you can request a key.
+            </li>
+            <li><a href="/data/">Sign in with GitHub and request a key</a>.</li>
+            <li>When it's approved, create your key and copy it. It's only shown once.</li>
+            <li>
+              Use the helper below to write your call, then run it on your computer with your key.
+            </li>
+          </ol>
+        </section>
+        <section>
+          <h2 id="calls">How a call works</h2>
+          <p>Every call is a <code>GET</code> to this address, followed by an endpoint:</p>
+          <pre><code>https://mayhemstats.supabase.co/functions/v1/data-api</code></pre>
+          <p>
+            Send your key in the <code>Authorization</code> header, never in the address. Keep it
+            out of web pages and public code, where anyone could use it as you. It's separate from
+            the contributor ID the tracker app uploads games with, which the API never returns.
+          </p>
+          <pre><code>Authorization: Bearer YOUR_KEY</code></pre>
+        </section>
+      </div>
 
       <h2 id="build">Work out your call</h2>
       <p>
@@ -90,17 +105,6 @@
       >
 
       <div class="cols">
-        <section>
-          <h2 id="calls">How a call works</h2>
-          <p>Every call is a <code>GET</code> to this address, followed by an endpoint:</p>
-          <pre><code>https://mayhemstats.supabase.co/functions/v1/data-api</code></pre>
-          <p>
-            Send your key in the <code>Authorization</code> header, never in the address. Keep it
-            out of web pages and public code, where anyone could use it as you. It's separate from
-            the contributor ID the tracker app uploads games with, which the API never returns.
-          </p>
-          <pre><code>Authorization: Bearer YOUR_KEY</code></pre>
-        </section>
         <section>
           <h2 id="endpoints">Endpoints</h2>
           <div class="scroll">
@@ -147,9 +151,6 @@
             </table>
           </div>
         </section>
-      </div>
-
-      <div class="cols">
         <section>
           <h2 id="options">Options for totals</h2>
           <div class="scroll">
@@ -183,60 +184,6 @@
                 <tr>
                   <td><code>offset</code></td>
                   <td>Where to start. See <a href="#pages">getting every row</a></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-        <section>
-          <h2 id="pages">Getting every row</h2>
-          <p>
-            A call returns up to 1,000 rows. If <code>next_offset</code> has a number, there may be
-            more: make the same call again with <code>offset</code> set to it, until it's
-            <code>null</code>. The builder's JavaScript and Python do this for you.
-          </p>
-
-          <h2 id="limits">Limits and errors</h2>
-          <p>
-            Each account can make 60 calls a minute and 2,000 in 24 hours. The numbers behind the
-            totals change every three hours at most, so save what you fetch rather than asking
-            again.
-          </p>
-          <p>When something's wrong, you get an <code>error</code> message that says what.</p>
-          <div class="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Status</th>
-                  <th>Meaning</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><code>400</code></td>
-                  <td>An option is missing or misspelled</td>
-                </tr>
-                <tr>
-                  <td><code>401</code></td>
-                  <td>The key is missing, wrong or was replaced</td>
-                </tr>
-                <tr>
-                  <td><code>403</code></td>
-                  <td>The account isn't approved, or needs to agree to new terms</td>
-                </tr>
-                <tr>
-                  <td><code>404</code></td>
-                  <td>No such endpoint, or no approved request with that ID</td>
-                </tr>
-                <tr>
-                  <td><code>429</code></td>
-                  <td>
-                    Too many calls. Wait for the seconds in the <code>Retry-After</code> header
-                  </td>
-                </tr>
-                <tr>
-                  <td><code>500</code></td>
-                  <td>Our problem. Try again in a minute</td>
                 </tr>
               </tbody>
             </table>
@@ -403,6 +350,60 @@
 
       <div class="cols">
         <section>
+          <h2 id="pages">Getting every row</h2>
+          <p>
+            A call returns up to 1,000 rows. If <code>next_offset</code> has a number, there may be
+            more: make the same call again with <code>offset</code> set to it, until it's
+            <code>null</code>. The builder's JavaScript and Python do this for you.
+          </p>
+
+          <h2 id="limits">Limits and errors</h2>
+          <p>
+            Each account can make 60 calls a minute and 2,000 in 24 hours. The numbers behind the
+            totals change every three hours at most, so save what you fetch rather than asking
+            again.
+          </p>
+          <p>When something's wrong, you get an <code>error</code> message that says what.</p>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Status</th>
+                  <th>Meaning</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>400</code></td>
+                  <td>An option is missing or misspelled</td>
+                </tr>
+                <tr>
+                  <td><code>401</code></td>
+                  <td>The key is missing, wrong or was replaced</td>
+                </tr>
+                <tr>
+                  <td><code>403</code></td>
+                  <td>The account isn't approved, or needs to agree to new terms</td>
+                </tr>
+                <tr>
+                  <td><code>404</code></td>
+                  <td>No such endpoint, or no approved request with that ID</td>
+                </tr>
+                <tr>
+                  <td><code>429</code></td>
+                  <td>
+                    Too many calls. Wait for the seconds in the <code>Retry-After</code> header
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>500</code></td>
+                  <td>Our problem. Try again in a minute</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section>
           <h2 id="matches">Match records</h2>
           <p>
             These are for approved requests only.
@@ -415,9 +416,7 @@
             The example shows one player. A real match has all ten. Match IDs are random and
             different for every request, so they can't be looked up in the game.
           </p>
-        </section>
-        <section>
-          <h2>What a match looks like</h2>
+          <h3>What a match looks like</h3>
           <pre><code>{
   "match_id": "7c0e…",
   "patch": "26.24",

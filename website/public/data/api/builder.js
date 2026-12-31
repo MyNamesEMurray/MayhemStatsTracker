@@ -327,14 +327,22 @@ async function start(root) {
     return el("div", {}, el("h3", { className: "step", textContent: label }), box);
   };
   root.replaceChildren(
-    group("1. What do you want?", tables),
     el(
       "div",
-      { className: "pair" },
-      el("div", {}, el("label", { htmlFor: "patch", textContent: "Patch" }), patch),
-      championField,
+      { className: "cols" },
+      el(
+        "div",
+        {},
+        group("1. What do you want?", tables),
+        el(
+          "div",
+          { className: "pair" },
+          el("div", {}, el("label", { htmlFor: "patch", textContent: "Patch" }), patch),
+          championField,
+        ),
+      ),
+      group("2. Choose your columns", chips),
     ),
-    group("2. Choose your columns", chips),
     el("h3", { className: "step", textContent: "3. See what comes back" }),
     status,
     preview,

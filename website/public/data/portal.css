@@ -207,6 +207,13 @@ ol,
 ul {
   padding-left: 1rem;
 }
+li {
+  margin-bottom: 0.35rem;
+}
+ol,
+ul {
+  margin-bottom: 0.7rem;
+}
 code {
   font-family: Consolas, Menlo, monospace;
   font-size: 12px;
@@ -248,9 +255,11 @@ dialog h3 {
 pre {
   margin-bottom: 0.875rem;
   padding: 0.85rem 1rem;
-  overflow-x: auto;
+  white-space: pre-wrap;
 }
-pre code,
+pre code {
+  overflow-wrap: anywhere;
+}
 td code,
 td a {
   overflow-wrap: normal;
@@ -295,6 +304,11 @@ tbody tr {
 .cols > * {
   min-width: 0;
 }
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0 1rem;
+}
 .options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
@@ -303,9 +317,6 @@ tbody tr {
 }
 .options .card {
   margin: 0;
-}
-.options li {
-  margin-bottom: 0.3rem;
 }
 
 /* ---- Controls ---- */
@@ -428,10 +439,18 @@ legend {
   border-top: 1px solid var(--color-lol-border);
   font-size: 16px;
 }
-#builder > :first-child .step {
+#builder > .cols .step {
   margin-top: 0;
   padding-top: 0;
   border-top: 0;
+}
+/* Steps 1 and 2 stack here, so the second needs its line back */
+@media (max-width: 1299px) {
+  #builder > .cols > :nth-child(2) .step {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-lol-border);
+  }
 }
 label.check {
   display: inline-flex;

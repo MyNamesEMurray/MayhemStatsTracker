@@ -83,45 +83,50 @@
             <p><a href="/data/terms/">Read the full terms</a></p>
           </div>
         </section>
-        <section>
-          <h2 id="how">How to get access</h2>
+        <section id="how">
+          <h2>How to get access</h2>
           <ol>
             <li>Sign in with GitHub. That makes your account.</li>
             <li>Agree to the terms.</li>
             <li>Ask for an API key, or for other data.</li>
             <li>Check your email. You'll usually hear back within 24 hours.</li>
           </ol>
+          <div id="sign-in"><p>Loading…</p></div>
         </section>
       </div>
 
-      <h2 id="account-heading">Your access</h2>
       <p id="message" role="status" aria-live="polite" hidden></p>
-      <div id="account"><p>Loading…</p></div>
       <noscript><p>Signing in needs JavaScript. The downloads don't.</p></noscript>
+      <section id="yours" hidden>
+        <h2 id="account-heading">Your access</h2>
+        <div id="account"></div>
+      </section>
 
-      <h2 id="which">What you can ask for</h2>
-      <div class="options">
-        <div class="card">
-          <h3>API key</h3>
-          <p><strong>Quick request.</strong> For apps, sites and scripts.</p>
-          <ul>
-            <li>Everything in the downloads</li>
-            <li>Augments across all champions</li>
-            <li>Champion matchups</li>
-            <li>Every patch, with only the columns and champions you pick</li>
-          </ul>
-          <p><a href="/data/api/#build">Look at the data first</a></p>
+      <section id="which">
+        <h2>What you can ask for</h2>
+        <div class="options">
+          <div class="card">
+            <h3>API key</h3>
+            <p><strong>Quick request.</strong> For apps, sites and scripts.</p>
+            <ul>
+              <li>Everything in the downloads</li>
+              <li>Augments across all champions</li>
+              <li>Champion matchups</li>
+              <li>Every patch, with only the columns and champions you pick</li>
+            </ul>
+            <p><a href="/data/api/#build">Look at the data first</a></p>
+          </div>
+          <div class="card">
+            <h3>Other data</h3>
+            <p><strong>Reviewed by hand.</strong> Tell us about your project.</p>
+            <ul>
+              <li>Individual matches with nothing that identifies players</li>
+              <li>Totals the API doesn't have, like win rate by game length</li>
+            </ul>
+          </div>
         </div>
-        <div class="card">
-          <h3>Other data</h3>
-          <p><strong>Reviewed by hand.</strong> Tell us about your project.</p>
-          <ul>
-            <li>Individual matches with nothing that identifies players</li>
-            <li>Totals the API doesn't have, like win rate by game length</li>
-          </ul>
-        </div>
-      </div>
-      <p>We don't have player names, ranks or shielding, so nobody can get those.</p>
+        <p>We don't have player names, ranks or shielding, so nobody can get those.</p>
+      </section>
 
       <h2 id="contributor-id">Your API key isn't your contributor ID</h2>
       <p>

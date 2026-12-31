@@ -364,11 +364,7 @@ function requestForm() {
   const nudge = el("div", { className: "nudge", hidden: true });
   nudge.setAttribute("role", "alert");
   let warnedAbout = null;
-  const reset = () => {
-    nudge.hidden = true;
-    send.textContent = "Send request";
-  };
-  purpose.addEventListener("input", reset);
+  purpose.addEventListener("input", () => (nudge.hidden = true));
   const form = el(
     "form",
     { className: "card" },
@@ -385,8 +381,8 @@ function requestForm() {
     field("Project link, if you have one", url),
     field("What is it for?", use),
     field("What data do you want, and why?", purpose),
-    matchFields,
     nudge,
+    matchFields,
     send,
   );
   form.addEventListener("submit", async (event) => {
@@ -398,11 +394,13 @@ function requestForm() {
         el("strong", { textContent: "Is this enough to go on?" }),
         el("p", {
           textContent:
-            "Someone reads every request, and one that doesn't say what the data is for will probably be denied. Add a sentence or two about your project, or send it as it is.",
+            "Someone reads every request, and one that doesn't say what the data is for will probably be denied. Add a sentence or two above about your project, or send it as it is.",
         }),
+        el("button", { type: "submit", textContent: "Send anyway" }),
       );
       nudge.hidden = false;
-      send.textContent = "Send anyway";
+      // The box is off the top of a phone by the time anyone presses send
+      purpose.labels[0].scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
     send.disabled = true;

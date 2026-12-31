@@ -28,6 +28,8 @@ const key = {
   patches: [],
   champion_id: null,
   record_count: null,
+  created_at: "2026-12-31T18:37:00Z",
+  notified_at: null,
 };
 const base = {
   github: { id: "42", login: "octocat" },
@@ -75,6 +77,22 @@ describe("requestEmail", () => {
     assert.equal(subject, "octocat requested: API KEY + MATCH RECORDS");
     assert.match(html, /Just curious[\s\S]*For a study/);
     assert.match(html, /Review all 2 requests/);
+  });
+
+  it("replaces an earlier email when something in it is still waiting", () => {
+    const waiting = { ...key, notified_at: "2026-12-31T19:40:00Z" };
+    const later = {
+      ...key,
+      kind: "custom",
+      project_name: "Study",
+      created_at: "2026-07-01T04:05:00Z",
+    };
+    const { subject, html } = requestEmail({ ...base, requests: [waiting, later] });
+    assert.equal(subject, "Updated: octocat requested: API KEY + OTHER DATA");
+    assert.match(html, /replaces the earlier email/);
+    assert.match(html, /12-31-2026 at 1:37 PM EST · still waiting/);
+    assert.match(html, /07-01-2026 at 12:05 AM EDT</);
+    assert.ok(!requestEmail(base).html.includes("still waiting"));
   });
 
   it("writes dates month first", () => {

@@ -301,6 +301,35 @@ function keyCard(me) {
 const field = (label, input) => el("div", {}, el("label", { htmlFor: input.id }, label), input);
 const option = (value, textContent) => el("option", { value, textContent });
 
+// A short answer is allowed, but only after a second look at it. Resolves to
+// whether to send it; closing the pop-up any other way means not yet.
+function sendShortReason() {
+  const more = el("button", { type: "button", className: "main", textContent: "Add more" });
+  const anyway = el("button", { type: "button", textContent: "Send anyway" });
+  const dialog = el(
+    "dialog",
+    {},
+    el("h3", { id: "short-title", textContent: "Is this enough to go on?" }),
+    el("p", {
+      textContent:
+        "Someone reads every request, and one that doesn't say what the data is for will probably be denied. A sentence or two about your project helps a lot.",
+    }),
+    more,
+    anyway,
+  );
+  dialog.setAttribute("aria-labelledby", "short-title");
+  more.addEventListener("click", () => dialog.close());
+  anyway.addEventListener("click", () => dialog.close("send"));
+  document.body.append(dialog);
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      resolve(dialog.returnValue === "send");
+    });
+  });
+}
+
 function requestForm() {
   const kind = el(
     "select",
@@ -360,11 +389,6 @@ function requestForm() {
     count.disabled = matchFields.hidden;
   });
   const send = el("button", { type: "submit", className: "main", textContent: "Send request" });
-  // A short answer is allowed, but only after a second look at it
-  const nudge = el("div", { className: "nudge", hidden: true });
-  nudge.setAttribute("role", "alert");
-  let warnedAbout = null;
-  purpose.addEventListener("input", () => (nudge.hidden = true));
   const form = el(
     "form",
     { className: "card" },
@@ -381,26 +405,13 @@ function requestForm() {
     field("Project link, if you have one", url),
     field("What is it for?", use),
     field("What data do you want, and why?", purpose),
-    nudge,
     matchFields,
     send,
   );
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const reason = purpose.value.trim();
-    if (reason.length < SHORT_REASON && warnedAbout !== reason) {
-      warnedAbout = reason;
-      nudge.replaceChildren(
-        el("strong", { textContent: "Is this enough to go on?" }),
-        el("p", {
-          textContent:
-            "Someone reads every request, and one that doesn't say what the data is for will probably be denied. Add a sentence or two above about your project, or send it as it is.",
-        }),
-        el("button", { type: "submit", textContent: "Send anyway" }),
-      );
-      nudge.hidden = false;
-      // The box is off the top of a phone by the time anyone presses send
-      purpose.labels[0].scrollIntoView({ behavior: "smooth", block: "start" });
+    if (purpose.value.trim().length < SHORT_REASON && !(await sendShortReason())) {
+      purpose.focus();
       return;
     }
     send.disabled = true;

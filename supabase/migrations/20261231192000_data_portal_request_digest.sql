@@ -5,12 +5,13 @@ alter table public.data_requests add column notified_at timestamptz;
 -- These were each emailed when they were made
 update public.data_requests set notified_at = created_at;
 
--- Requests whose hour is up, with whatever the same person has asked for since.
--- One that was cancelled or answered in the meantime needs no email.
+-- Everyone with a new request whose hour is up, and all they have waiting: what
+-- they asked for since, and anything from an earlier email that still has no
+-- answer. One that was cancelled or answered in the meantime is left out.
 create function public.data_digest_due() returns setof public.data_requests
 language sql stable set search_path = '' as $$
   select r.* from public.data_requests r
-   where r.status = 'pending' and r.notified_at is null
+   where r.status = 'pending'
      and exists (
        select 1 from public.data_requests first
         where first.user_id = r.user_id and first.status = 'pending'

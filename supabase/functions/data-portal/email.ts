@@ -164,6 +164,21 @@ const LABELS: Record<string, string> = {
   custom: "Other data",
 };
 
+// The maintainer's own time zone, since only they get this email
+const askedAt = (iso: string) => {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  }).formatToParts(new Date(iso));
+  const at = (type: string) => parts.find((p) => p.type === type)?.value;
+  return `${at("month")}-${at("day")}-${at("year")} at ${at("hour")}:${at("minute")} ${at("dayPeriod")} ${at("timeZoneName")}`;
+};
+
 function requestPanel(request: any) {
   const details =
     request.kind === "key"
@@ -176,10 +191,15 @@ function requestPanel(request: any) {
           ["Patches", request.patches.join(", ")],
           ["Champion ID", request.champion_id && String(request.champion_id)],
         ])}`;
-  return panel(LABELS[request.kind], `${quote(request.purpose)}${details}`);
+  const asked = `Requested ${askedAt(request.created_at)}${request.notified_at ? " · still waiting from an earlier email" : ""}`;
+  return panel(
+    LABELS[request.kind],
+    `${quote(request.purpose)}${details}<div style="${MUTED};margin:10px 0 0">${esc(asked)}</div>`,
+  );
 }
 
-// Everything one person asked for within an hour of their first request
+// Everything one person has waiting. When some of it was in an earlier email,
+// this one takes that one's place.
 export function requestEmail({
   github,
   profile,
@@ -199,6 +219,7 @@ export function requestEmail({
     .filter((status) => count(status) > 0)
     .map((status) => `${count(status)} ${status}`)
     .join(", ");
+  const updated = requests.some((r) => r.notified_at);
   const kinds = [...new Set(requests.map((r) => LABELS[r.kind].toUpperCase()))];
 
   const repoList = repos.length
@@ -222,11 +243,12 @@ export function requestEmail({
     : "";
 
   return {
-    subject: `${github.login} requested: ${kinds.join(" + ")}`,
+    subject: `${updated ? "Updated: " : ""}${github.login} requested: ${kinds.join(" + ")}`,
     html: frame(
       `<span style="font-size:16px;font-weight:600;color:#94a0b8">${esc(github.login)} requested:</span><br />
       <span style="color:#c89b3c">${kinds.map(esc).join("<br />")}</span>`,
-      `${requests.map(requestPanel).join("")}
+      `${updated ? `<div style="${TEXT};margin:0 0 16px">This replaces the earlier email about ${esc(github.login)}.</div>` : ""}
+      ${requests.map(requestPanel).join("")}
       ${button(`${PORTAL}#review`, requests.length === 1 ? "Review the request" : `Review all ${requests.length} requests`)}
       <div style="height:14px"></div>
       ${warning}

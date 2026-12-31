@@ -1,0 +1,95 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  decisionEmail,
+  requestEmail,
+  thingsToCheck,
+} from "../supabase/functions/data-portal/email.ts";
+
+const NOW = Date.parse("2026-12-31T00:00:00Z");
+const profile = {
+  login: "octocat",
+  name: "The Octocat",
+  avatar_url: "https://avatars.githubusercontent.com/u/42",
+  bio: "Hello",
+  company: null,
+  location: "Lisbon",
+  blog: "",
+  created_at: "2015-01-01T00:00:00Z",
+  public_repos: 12,
+  followers: 3,
+};
+const key = {
+  kind: "key",
+  use_type: null,
+  project_name: "API key",
+  project_url: null,
+  purpose: "Just curious",
+  patches: [],
+  champion_id: null,
+  record_count: null,
+};
+const base = { github: { id: "42", login: "octocat" }, profile, repos: [], request: key, past: [] };
+
+describe("requestEmail", () => {
+  it("escapes everything a stranger can write", () => {
+    const bad = `<img src=x onerror="alert(1)">`;
+    const { html } = requestEmail({
+      github: { id: "42", login: bad },
+      profile: {
+        ...profile,
+        name: bad,
+        bio: bad,
+        location: bad,
+        company: bad,
+        blog: bad,
+        avatar_url: bad,
+      },
+      repos: [{ name: bad, description: bad, language: bad, stargazers_count: 1 }],
+      request: { ...key, kind: "custom", purpose: bad, project_name: bad, project_url: bad },
+      past: [],
+    });
+    assert.ok(!html.includes("<img src=x"));
+    assert.ok(!html.includes(`onerror="`));
+  });
+
+  it("still sends what it knows when GitHub doesn't answer", () => {
+    const { subject, html } = requestEmail({ ...base, profile: null });
+    assert.equal(subject, "MayhemStats: octocat asked for an API key");
+    assert.match(html, /Just curious/);
+    assert.match(html, /didn't send the rest/);
+  });
+
+  it("sums up what they asked for before", () => {
+    const past = [{ status: "approved" }, { status: "denied" }, { status: "denied" }];
+    assert.match(requestEmail({ ...base, past }).html, /1 approved, 2 denied/);
+    assert.match(requestEmail(base).html, /first request/);
+  });
+});
+
+it("flags new and empty accounts, and leaves the rest alone", () => {
+  assert.deepEqual(thingsToCheck(profile, NOW), []);
+  const fresh = { ...profile, created_at: "2026-12-20T00:00:00Z", public_repos: 0, followers: 0 };
+  assert.deepEqual(thingsToCheck(fresh, NOW), [
+    "The account is only 11 days old",
+    "No public repositories or followers",
+  ]);
+});
+
+it("tells people what was decided, with the note escaped", () => {
+  const approved = decisionEmail({ ...key, status: "approved", note: "<b>hi</b>" });
+  assert.match(approved.subject, /approved/);
+  assert.match(approved.html, /&lt;b&gt;hi/);
+  const matches = {
+    ...key,
+    kind: "matches",
+    record_count: 500,
+    patches: ["26.24"],
+    delivered: 480,
+  };
+  assert.match(
+    decisionEmail({ ...matches, status: "approved", expires_at: "2027-03-31T00:00:00Z" }).html,
+    /480 matches are ready, until 2027-03-31/,
+  );
+  assert.match(decisionEmail({ ...key, status: "revoked" }).html, /has ended/);
+});

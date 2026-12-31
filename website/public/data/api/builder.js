@@ -7,7 +7,8 @@
 const SUPABASE_URL = "https://lmzenzxbhotszvwsnhlm.supabase.co";
 const ANON_KEY =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxtemVuenhiaG90c3p2d3NuaGxtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYyMjU0NDcsImV4cCI6MjEwMTgwMTQ0N30.7FoFD7LFaV5Yin4OnjYjECAYZPa2I9xc6oQa4xPAKpA";
-const API = `${SUPABASE_URL}/functions/v1/data-api`;
+// The address people copy. The project's vanity subdomain, so keep it switched on.
+const API = "https://mayhemstats.supabase.co/functions/v1/data-api";
 const PREVIEW_ROWS = 5;
 const PAGE = 1000;
 

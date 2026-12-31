@@ -220,7 +220,7 @@ function askForKeyCard(me) {
       { className: "card" },
       el("h3", { textContent: "API key" }),
       el("p", {
-        textContent: `Your request is waiting for review. Sent ${day(waiting.created_at)}. We'll email you the answer.`,
+        textContent: `Your request is waiting for review. Sent ${day(waiting.created_at)}. You'll usually hear back by email within 24 hours.`,
       }),
       cancelButton(waiting),
     );
@@ -251,7 +251,7 @@ function askForKeyCard(me) {
       async () => {
         await portal("request", { kind: "key", purpose: reason.value });
         await render();
-        say("Request sent.");
+        say("Request sent! You'll usually hear back by email within 24 hours.");
       },
       "main",
     ),
@@ -428,7 +428,7 @@ function requestForm() {
         record_count: Number(count.value),
       });
       await render();
-      say("Request sent. We'll email you the answer.");
+      say("Request sent! You'll usually hear back by email within 24 hours.");
     } catch (err) {
       say(err.message);
     } finally {

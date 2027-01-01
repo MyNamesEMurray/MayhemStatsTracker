@@ -265,7 +265,7 @@ html {
   }
   .compact .stat-board th button {
     letter-spacing: 0;
-    gap: 0;
+    gap: 2px;
   }
   .compact .stat-board th:nth-child(n + 6),
   .compact .stat-board th[aria-sort="none"] button > :nth-child(2) {

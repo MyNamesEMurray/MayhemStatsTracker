@@ -142,9 +142,7 @@ export default function Champions() {
             the slice the numbers cover - so a game count reads as the patches
             in view for this queue rather than the size of the whole database */}
         <div className="flex items-baseline gap-3 flex-wrap">
-          <h1 className="text-[22px] font-extrabold text-lol-gold-light m-0">
-            Champions Tier List
-          </h1>
+          <h1 className="text-[22px] font-extrabold text-lol-gold-light m-0">Champion tier list</h1>
           <span className="text-xs text-lol-text">
             {queueLabel(queue)} · {label} · {totalGames.toLocaleString()} games
           </span>

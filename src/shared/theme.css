@@ -23,6 +23,7 @@
 @theme {
   --color-lol-dark: #0b0e14;
   --color-lol-card: #141924;
+  --color-lol-table-header: #181f2b;
   --color-lol-card-hover: #1b2130;
   --color-lol-border: #293141;
   --color-lol-gold: #d5aa55;
@@ -314,7 +315,7 @@ body {
   z-index: 2;
 }
 .stat-board[data-sticky] thead th {
-  background: var(--color-lol-card);
+  background: var(--color-lol-table-header);
   box-shadow: inset 0 -1px var(--color-lol-border);
 }
 /* The frozen header is a flat band over a rounded panel; matching the panel's
@@ -394,8 +395,12 @@ body {
   .cmp-board .stat-board thead td:nth-child(2) {
     background: var(--pin-bg);
   }
+  .cmp-board .stat-board tbody tr:hover td:nth-child(2) {
+    background: var(--color-lol-card-hover);
+  }
   /* The corner cell is pinned on both axes, so it sits above both */
   .cmp-board .stat-board thead th:nth-child(2) {
+    background: var(--color-lol-table-header);
     z-index: 3;
   }
 }
@@ -426,7 +431,7 @@ body {
   border-radius: 6px;
 }
 .stat-board thead tr:not(.board-pinned) {
-  background: #181f2b;
+  background: var(--color-lol-table-header);
 }
 .stat-board th {
   height: 37px;
@@ -584,7 +589,8 @@ body {
 }
 
 @media (min-width: 701px) {
-  .stat-board thead th[aria-sort] {
+  .stat-board thead th,
+  .stat-board tbody td:where(:not([colspan])) {
     padding-inline: 8px;
   }
   .stat-board th[aria-sort] button {

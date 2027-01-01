@@ -749,7 +749,7 @@ async function render() {
             : null,
           ...other.map(requestCard),
         )
-      : null,
+      : document.createDocumentFragment(),
     ...(me.admin
       ? [
           el("h2", { id: "review", textContent: "Requests to review" }),

@@ -130,43 +130,44 @@ svg {
     scroll-padding-top: 4.5rem;
   }
 }
-@media (max-width: 767px) {
+.narrow {
+  display: none;
+}
+@media (max-width: 1080px) {
   .site .download {
     margin-left: auto;
   }
   .site nav {
     order: 1;
     flex: 1 0 100%;
-  }
-  .site nav a {
-    padding-block: 0.625rem;
+    height: 40px;
   }
 }
-@media (max-width: 600px) {
-  .site nav {
-    display: grid;
-    grid-template-columns: 1.2fr 1.2fr 1.1fr 1.3fr 0.7fr;
-    gap: 0;
-  }
-  .site nav a {
-    justify-content: center;
-    padding-inline: 0.25rem;
-  }
-}
-.narrow {
-  display: none;
-}
-@media (max-width: 380px) {
+@media (max-width: 700px) {
   .wide {
     display: none;
   }
   .narrow {
     display: inline;
   }
+  .site nav {
+    height: 38px;
+  }
+  .site .download {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
 }
-@media (max-width: 360px) {
-  .site nav a {
-    font-size: 11px;
+@media (max-width: 375px) {
+  .site .wrap {
+    padding-inline: 9px;
+  }
+  .site .logo {
+    font-size: 14px;
+    gap: 4px;
+  }
+  .site .download {
+    padding: 6px;
   }
 }
 
@@ -838,6 +839,9 @@ details[open] summary {
   .title {
     margin-bottom: 10px;
   }
+}
+.site .download {
+  line-height: 1.5;
 }
 .site .button.gold,
 #sign-in button.main {

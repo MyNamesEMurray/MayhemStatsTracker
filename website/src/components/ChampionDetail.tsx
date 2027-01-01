@@ -267,7 +267,7 @@ export default function ChampionDetail({
               </span>
             </div>
             <p className="text-[13px] text-lol-text mt-0.5">
-              {champ.games} games · KDA{" "}
+              {champ.games.toLocaleString()} {champ.games === 1 ? "game" : "games"} · KDA{" "}
               <span className={`font-semibold ${kdaRampClass(kda)}`}>{kda.toFixed(2)}</span> (
               {avg(champ.kills).toFixed(1)} / {avg(champ.deaths).toFixed(1)} /{" "}
               {avg(champ.assists).toFixed(1)})

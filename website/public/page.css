@@ -26,6 +26,33 @@
   margin: 0;
 }
 
+/* Keep the page frame aligned with the rankings when navigating between sections. */
+@media (min-width: 701px) {
+  html {
+    scrollbar-gutter: stable;
+  }
+}
+@media (min-width: 2000px) {
+  html {
+    zoom: 1.2;
+  }
+}
+@media (min-width: 2800px) {
+  html {
+    zoom: 1.5;
+  }
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-lol-border);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3a4457;
+}
 body {
   background-color: var(--color-lol-dark);
   color: var(--color-lol-text);

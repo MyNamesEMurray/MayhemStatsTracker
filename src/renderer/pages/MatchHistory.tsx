@@ -385,6 +385,7 @@ export default function MatchHistory() {
           )}
           <div className="flex items-center gap-1">
             <select
+              aria-label="Sort matches by"
               value={sort ?? ""}
               onChange={(e) => {
                 setSort(e.target.value === "" ? undefined : (e.target.value as MatchSort));
@@ -392,7 +393,7 @@ export default function MatchHistory() {
               }}
               className={SELECT_SMALL}
             >
-              <option value="">Sort</option>
+              <option value="">Date</option>
               {SORT_OPTIONS.map(({ value, label }) => (
                 <option key={value} value={value}>
                   {label}
@@ -732,7 +733,7 @@ function GameRow({
         </div>
         {/* Wide enough for a date and clock time now that this shows when the
             game was played rather than its age, and it grows with the window */}
-        <div className="text-xs text-lol-text text-right shrink-0 w-[clamp(96px,7vw,136px)] whitespace-nowrap">
+        <div className="text-xs text-lol-text text-right shrink-0 w-[144px] text-balance">
           <div>{formatDuration(match.game_duration)}</div>
           <div>{formatDateTime(match.game_creation)}</div>
         </div>

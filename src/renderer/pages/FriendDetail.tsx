@@ -372,7 +372,7 @@ function SharedGameRow({
         />
 
         <div className="flex-1" />
-        <div className="text-xs text-lol-text text-right shrink-0">
+        <div className="text-xs text-lol-text text-right shrink-0 max-w-36 text-balance">
           <div>{formatDuration(match.game_duration)}</div>
           <div>{formatDateTime(match.game_creation)}</div>
         </div>

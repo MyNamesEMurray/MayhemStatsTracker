@@ -206,7 +206,7 @@ export default function Augments() {
     <div className="w-full space-y-4">
       <div className="flex items-baseline justify-between flex-wrap gap-x-3 gap-y-2">
         <div className="flex items-baseline gap-3 flex-wrap">
-          <h1 className="text-[22px] font-extrabold text-lol-gold-light m-0">Augments Tier List</h1>
+          <h1 className="text-[22px] font-extrabold text-lol-gold-light m-0">Augment tier list</h1>
           <span className="text-xs text-lol-text">
             {queueLabel(queue)} · {label} · {totalGames.toLocaleString()} games
           </span>

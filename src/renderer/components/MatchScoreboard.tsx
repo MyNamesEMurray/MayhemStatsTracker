@@ -281,7 +281,7 @@ function PlayerRow({
   return (
     <div
       className={`scoreboard-grid px-3 py-[7px] border-b border-lol-border/30 last:border-b-0 ${
-        p.isSelf ? "border-l-2 border-l-lol-gold bg-lol-gold/5" : ""
+        p.isSelf ? "shadow-[inset_2px_0_var(--color-lol-gold)] bg-lol-gold/5" : ""
       }`}
     >
       {/* Champion */}
@@ -290,6 +290,7 @@ function PlayerRow({
       {/* Player name */}
       <div className="min-w-0">
         <div
+          title={p.summonerName}
           className={`text-xs truncate ${p.isSelf ? "text-lol-gold font-semibold" : "text-lol-text-bright"}`}
         >
           {p.summonerName}
@@ -361,7 +362,7 @@ function PlayerRow({
       </div>
 
       {/* Augments */}
-      <div className="flex flex-wrap gap-0.5">
+      <div className="grid grid-cols-[repeat(auto-fill,20px)] gap-0.5">
         {p.augments.map((augId, i) => (
           <AugmentIcon key={i} augmentId={augId} size={20} />
         ))}

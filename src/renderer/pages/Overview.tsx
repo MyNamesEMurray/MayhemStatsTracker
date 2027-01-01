@@ -285,9 +285,8 @@ function RecentMatchRow({
   const isWin = !!m.win;
   const kda = kdaRatio(m.kills, m.deaths, m.assists);
   const edge = isRemake ? "border-l-white/25" : isWin ? "border-l-lol-win" : "border-l-lol-loss";
-  const metaLine = `${queueLabel(m.queue_id)} · ${Math.round(m.game_duration / 60)}m · ${formatDateTime(
-    m.game_creation,
-  )}`;
+  const matchInfo = `${queueLabel(m.queue_id)} · ${Math.round(m.game_duration / 60)}m`;
+  const playedAt = formatDateTime(m.game_creation);
 
   return (
     <button
@@ -296,10 +295,6 @@ function RecentMatchRow({
     >
       <div className="flex items-center gap-3 min-w-0">
         <ChampionIcon championId={m.champion_id} size={38} />
-        {/* 130px cut the line short at every window size, and what it cut was
-          always the end - when the game was played. Sized to fit that line and
-          allowed to grow with the window, with the full text on hover as a
-          backstop for the rare long form (a game from a previous year). */}
         <div className="min-w-0">
           <div className="text-sm font-semibold text-lol-text-bright truncate">
             {getChampionName(champData, m.champion_id)}
@@ -312,8 +307,9 @@ function RecentMatchRow({
               {isRemake ? "Remake" : isWin ? "Win" : "Loss"}
             </span>
           </div>
-          <div className="text-xs text-lol-text truncate" title={metaLine}>
-            {metaLine}
+          <div className="text-xs text-lol-text">
+            {matchInfo}
+            <span className="overview-date">{playedAt}</span>
           </div>
         </div>
       </div>

@@ -46,7 +46,7 @@
             <path d="m7 10 5 5 5-5" />
             <path d="M4 21h16" />
           </svg>
-          <span class="wide">Download app</span>
+          <span class="wide">Windows app</span>
           <span class="narrow">App</span>
         </a>
       </div>
@@ -54,80 +54,60 @@
     <main class="wrap">
       <div class="title">
         <h1>Data &amp; API</h1>
-        <span>ARAM Mayhem · free for non-commercial use</span>
+        <span id="identity"></span>
       </div>
       <nav class="tabs" aria-label="Data">
         <a href="/data/" aria-current="page">Access</a>
         <a href="/data/downloads/">Downloads</a>
         <a href="/data/api/">API guide</a>
       </nav>
-      <p>
-        Just want the champion, augment and item totals? They're in
-        <a href="/data/downloads/">Downloads</a>, with no account needed. For anything more, start
-        here.
-      </p>
-
-      <div class="cols">
-        <section>
-          <h2 id="terms">The terms, in short</h2>
-          <div class="card">
-            <ul>
-              <li>
-                <strong>Non-commercial use only.</strong> Paid tools and services can't use the
-                data. Monetized videos, streams and articles can.
-              </li>
-              <li><strong>Credit us.</strong> Say "Data: MayhemStats" with a link.</li>
-              <li><strong>Show results, not raw data.</strong> Don't republish the files.</li>
-              <li><strong>Keep it anonymous.</strong> Don't try to identify players or matches.</li>
-            </ul>
-            <p><a href="/data/terms/">Read the full terms</a></p>
-          </div>
-        </section>
-        <section id="how">
-          <h2>How to get access</h2>
-          <ol>
-            <li>Sign in with GitHub. That makes your account.</li>
-            <li>Agree to the terms.</li>
-            <li>Ask for an API key, or for other data.</li>
-            <li>Check your email. You'll usually hear back within 24 hours.</li>
-          </ol>
-          <div id="sign-in"><p>Loading…</p></div>
-        </section>
-      </div>
-
       <p id="message" role="status" aria-live="polite" hidden></p>
-      <noscript><p>Signing in needs JavaScript. The downloads don't.</p></noscript>
-      <section id="yours" hidden>
-        <h2 id="account-heading">Your access</h2>
-        <div id="account"></div>
-      </section>
-
-      <section id="which">
-        <h2>What you can ask for</h2>
-        <div class="options">
-          <div class="card">
-            <h3>API key</h3>
-            <p><strong>Quick request.</strong> For apps, sites and scripts.</p>
-            <ul>
-              <li>Everything in the downloads</li>
-              <li>Augments across all champions</li>
-              <li>Champion matchups</li>
-              <li>Every patch, with only the columns and champions you pick</li>
-            </ul>
-            <p><a href="/data/api/#build">Look at the data first</a></p>
-          </div>
-          <div class="card">
-            <h3>Other data</h3>
-            <p><strong>Reviewed by hand.</strong> Tell us about your project.</p>
-            <ul>
-              <li>Individual matches with nothing that identifies players</li>
-              <li>Totals the API doesn't have, like win rate by game length</li>
-            </ul>
-          </div>
+      <section id="how" class="access-grid">
+        <div class="card welcome">
+          <strong class="eyebrow">Developer access</strong>
+          <h2>Get an API key</h2>
+          <p>Build with ARAM Mayhem stats. Free for non-commercial projects with attribution.</p>
+          <div id="sign-in"><p>Checking access…</p></div>
         </div>
-        <p>We don't have player names, ranks or shielding, so nobody can get those.</p>
+        <div id="which">
+          <h2>Explore the data</h2>
+          <a class="card resource" href="/data/downloads/"
+            ><strong>Patch downloads <span>Public</span></strong
+            >Download champion, augment and item totals as JSON files.<b>Browse files →</b></a
+          >
+          <a class="card resource" href="/data/api/#build"
+            ><strong>API explorer <span>Public</span></strong
+            >Preview sample rows and generate a call in Python, JavaScript or curl.<b
+              >Try the builder →</b
+            ></a
+          >
+          <details class="card">
+            <summary>Custom datasets · By request</summary>
+            <p>
+              Sign in, agree to the terms and start a data request for match records or totals
+              outside the API. Requests are reviewed by hand. Expect an email, usually within 24
+              hours. Player names, ranks and shielding are unavailable.
+            </p>
+          </details>
+        </div>
       </section>
-
+      <noscript>Sign-in needs JavaScript. Public downloads are still available.</noscript>
+      <section id="yours" hidden><div id="account"></div></section>
+      <section>
+        <h2 id="terms">The terms, in short</h2>
+        <div class="card">
+          <ul>
+            <li>
+              <strong>Non-commercial use only.</strong> Paid tools and services can't use the data.
+              Monetized videos, streams and articles can.
+            </li>
+            <li><strong>Credit us.</strong> Say "Data: MayhemStats" with a link.</li>
+            <li><strong>Show results, not raw data.</strong> Don't republish the files.</li>
+            <li><strong>Keep it anonymous.</strong> Don't try to identify players or matches.</li>
+          </ul>
+          <p><a href="/data/terms/">Read the full terms</a></p>
+        </div>
+      </section>
       <h2 id="contributor-id">Your API key isn't your contributor ID</h2>
       <p>
         If you share games from the MayhemStats Tracker app, it uploads them under a random

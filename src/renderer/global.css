@@ -48,7 +48,9 @@ body {
      scoreboard). Narrow windows shed Taken, then Gold + Heal. */
   .scoreboard-grid {
     display: grid;
-    grid-template-columns: 36px minmax(110px, 1fr) 48px 90px 116px 116px 56px 56px 148px 78px;
+    grid-template-columns:
+      36px minmax(110px, 1fr) 48px 90px minmax(80px, 116px) minmax(80px, 116px)
+      48px 48px 154px 86px;
     gap: 8px;
     align-items: center;
   }
@@ -57,7 +59,7 @@ body {
     .scoreboard-grid {
       grid-template-columns:
         36px minmax(100px, 1fr) 44px 82px minmax(90px, 1fr)
-        56px 56px 148px 78px;
+        56px 56px 154px 86px;
     }
     .sb-taken {
       display: none;
@@ -66,7 +68,7 @@ body {
 
   @media (max-width: 860px) {
     .scoreboard-grid {
-      grid-template-columns: 32px minmax(84px, 1fr) 40px 72px minmax(80px, 1fr) 132px 60px;
+      grid-template-columns: 32px minmax(84px, 1fr) 40px 72px minmax(80px, 1fr) 154px 68px;
     }
     .sb-gold,
     .sb-heal {
@@ -82,4 +84,171 @@ body {
 
 .titlebar-no-drag {
   -webkit-app-region: no-drag;
+}
+
+.tracker-tabs {
+  flex-wrap: wrap;
+}
+.tracker-tabs a {
+  white-space: nowrap;
+}
+@media (max-width: 1050px) {
+  .tracker-tabs a {
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 840px) {
+  .tracker-tabs a {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .tracker-tabs > div {
+    gap: 6px;
+    padding-right: 0;
+  }
+}
+.overview-stats {
+  background: var(--color-lol-card);
+  border: 1px solid var(--color-lol-border);
+  border-radius: 8px;
+}
+.overview-stats > div {
+  border: 0;
+  background: none;
+  position: relative;
+  padding: 15px 20px;
+}
+.overview-stats > div + div::before {
+  content: "";
+  position: absolute;
+  top: 18px;
+  bottom: 18px;
+  left: 0;
+  width: 1px;
+  background: var(--color-lol-border);
+}
+@media (max-width: 879px) {
+  .overview-stats > div:nth-child(3)::before {
+    display: none;
+  }
+  .overview-stats > div {
+    padding: 10px 16px;
+  }
+}
+.overview-match img {
+  border-radius: 4px;
+}
+.history-game {
+  padding-left: 34px;
+}
+@media (max-width: 1150px) {
+  .history-game {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+  .friend-game {
+    display: grid;
+    grid-template-columns: 40px 1fr 144px;
+    gap: 8px;
+  }
+  .friend-game > div.min-w-0 {
+    grid-column: 2;
+  }
+  .friend-game > span.w-px,
+  .friend-game > div.flex-1 {
+    display: none;
+  }
+  .friend-game > div:last-child {
+    grid-column: 3;
+    grid-row: 1/3;
+  }
+}
+.tracker-dialog {
+  max-width: none;
+  max-height: none;
+  width: 100vw;
+  height: 100vh;
+  color: inherit;
+  padding: 0;
+  border: none;
+  margin: 0;
+}
+.tracker-dialog:not([open]) {
+  display: none;
+}
+.tracker-dialog > div {
+  max-height: 95vh;
+  overflow: auto;
+}
+
+.achievement {
+  display: inline-flex;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.overview-match,
+.overview-columns {
+  display: grid;
+  grid-template-columns:
+    minmax(266px, 1.5fr) minmax(96px, 0.65fr) minmax(86px, 0.62fr) minmax(104px, 1fr)
+    minmax(176px, 1fr) 62px;
+  gap: 16px;
+  align-items: center;
+}
+.overview-columns {
+  padding-inline: 15px 16px;
+}
+.overview-match .recent-damage {
+  padding-right: 12%;
+}
+@media (max-width: 960px) {
+  .overview-match,
+  .overview-columns {
+    grid-template-columns: minmax(208px, 1.7fr) 94px minmax(70px, 0.7fr) 1fr 58px;
+    gap: 10px;
+  }
+  .overview-match .recent-gear,
+  .overview-columns .recent-gear {
+    display: none;
+  }
+}
+
+.live-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 6px;
+  align-items: center;
+}
+.live-meter {
+  grid-column: 1/-1;
+  margin-left: 36px;
+}
+
+@media (max-width: 900px) {
+  .friends-board :is(th, td) {
+    padding-inline: 6px;
+  }
+}
+.overview-match > div:first-child {
+  container-type: inline-size;
+}
+.overview-date {
+  display: block;
+}
+@container (min-width: 350px) {
+  .overview-date {
+    display: inline;
+  }
+  .overview-date::before {
+    content: " · ";
+  }
+}
+
+.stat-board[data-roster] tbody td {
+  width: auto;
 }

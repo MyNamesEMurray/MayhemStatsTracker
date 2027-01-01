@@ -34,6 +34,7 @@ import StatBoard, {
 import { augmentColumns, type AugmentSortKey } from "../../../src/shared/ui/boardColumns.tsx";
 
 export default function AugmentsTable({
+  incomplete,
   rows,
   filters,
   totalSlots,
@@ -41,6 +42,7 @@ export default function AugmentsTable({
   championData,
   onSelectChampion,
 }: {
+  incomplete: boolean;
   rows: AugmentTotalRow[];
   filters: Filters;
   totalSlots: number;
@@ -99,12 +101,13 @@ export default function AugmentsTable({
     };
   }, [list]);
 
-  const sorted = useMemo(() => {
+  const sorted = useMemo(() => sortRows(list, columns, sort), [list, columns, sort]);
+  const visible = useMemo(() => {
     // Tier assignment above still sees the full cohort - hiding low-sample
     // rows must not promote what remains
-    let filtered = list;
-    if (search) {
-      const q = search.toLowerCase();
+    let filtered = sorted;
+    const q = search.trim().toLowerCase();
+    if (q) {
       filtered = filtered.filter((a) =>
         getAugmentName(augmentData, a.augment_id).toLowerCase().includes(q),
       );
@@ -112,14 +115,14 @@ export default function AugmentsTable({
     if (rarity !== "all") {
       filtered = filtered.filter((a) => augmentData[a.augment_id]?.rarity === rarity);
     }
-    return sortRows(filtered, columns, sort);
-  }, [list, columns, search, rarity, sort, augmentData]);
+    return new Set(filtered);
+  }, [sorted, search, rarity, augmentData]);
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs tabular-nums min-w-[6rem] max-[700px]:w-full">
-          {sorted.length} augment{sorted.length === 1 ? "" : "s"}
+          {visible.size} augment{visible.size === 1 ? "" : "s"}
         </span>
         <div className="grid grid-cols-4 gap-1.5 w-full max-[700px]:[&>button]:px-1 max-[700px]:[&>button]:text-center min-[701px]:flex min-[701px]:flex-wrap min-[701px]:w-auto min-[701px]:items-center">
           <RarityFilter value={rarity} onChange={setRarity} />
@@ -133,12 +136,22 @@ export default function AugmentsTable({
       <StatBoard
         columns={columns}
         rows={sorted}
+        visibleRows={visible}
+        onReset={
+          search || rarity !== "all"
+            ? () => {
+                setSearch("");
+                setRarity("all");
+              }
+            : undefined
+        }
         rowKey={(a) => a.augment_id}
+        isExpanded={(a) => expandedId === a.augment_id}
         onRowClick={(a) => setExpandedId(expandedId === a.augment_id ? null : a.augment_id)}
         sort={sort}
         onSort={toggle}
         minWidth={960}
-        empty="No augments found"
+        empty={incomplete ? "Augment data unavailable for these filters" : "No augments found"}
         renderAfterRow={(a) =>
           expandedId === a.augment_id ? (
             <AugmentExpansion
@@ -218,7 +231,10 @@ function AugmentExpansion({
   const visiblePairs = useMemo(() => pairs.filter((r) => rowMatches(r, filters)), [pairs, filters]);
 
   return (
-    <tr className="board-expansion border-t border-lol-border/30 bg-lol-dark/40">
+    <tr
+      id={"augment-details-" + augmentId}
+      className="board-expansion border-t border-lol-border/30 bg-lol-dark/40"
+    >
       <td colSpan={colSpan} className="px-4 py-3 space-y-4">
         <div>
           <p className="text-[11px] text-lol-text uppercase tracking-[.08em] mb-2">
@@ -242,13 +258,14 @@ function AugmentExpansion({
                     onSelectChampion(c.champion_id);
                   }}
                   className="flex items-center gap-2 min-w-0 hover:text-lol-gold"
+                  title={getChampionName(championData, c.champion_id)}
                 >
                   <ChampionIcon championId={c.champion_id} size={22} />
                   <span className="text-xs text-lol-text-bright w-[100px] truncate text-left hover:text-lol-gold">
                     {getChampionName(championData, c.champion_id)}
                   </span>
                 </a>
-                <span className="text-xs text-lol-text w-14 shrink-0">
+                <span className="text-xs text-lol-text whitespace-nowrap shrink-0">
                   {formatWhole(c.picks)} picks
                 </span>
                 <div className="flex-1 min-w-16">

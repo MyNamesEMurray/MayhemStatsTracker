@@ -165,31 +165,22 @@ export default function Augments() {
         tiers,
         totalSlots,
         name: (id) => getAugmentName(augmentData, id),
-        expander: (a) => (
-          <span
-            className={`inline-block transition-transform ${
-              expanded.has(a.augment_id) ? "rotate-90" : ""
-            }`}
-          >
-            ▶
-          </span>
-        ),
       }),
-    [tiers, totalSlots, augmentData, expanded],
+    [tiers, totalSlots, augmentData],
   );
 
-  const sorted = useMemo(() => {
-    if (!data) return [];
-    const q = search.toLowerCase();
-    const filtered = data.filter((a) => {
+  const sorted = useMemo(() => (data ? sortRows(data, columns, sort) : []), [data, columns, sort]);
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const filtered = sorted.filter((a) => {
       if (!getAugmentName(augmentData, a.augment_id).toLowerCase().includes(q)) return false;
       if (rarityFilter !== "all" && augmentData[a.augment_id]?.rarity !== rarityFilter) {
         return false;
       }
       return true;
     });
-    return sortRows(filtered, columns, sort);
-  }, [data, columns, search, sort, augmentData, rarityFilter]);
+    return new Set(filtered);
+  }, [sorted, search, rarityFilter, augmentData]);
 
   // A rejected fetch used to leave "Loading..." on screen forever, which is
   // indistinguishable from a slow one. Say what happened and offer a retry.
@@ -215,7 +206,7 @@ export default function Augments() {
     <div className="w-full space-y-4">
       <div className="flex items-baseline justify-between flex-wrap gap-x-3 gap-y-2">
         <div className="flex items-baseline gap-3 flex-wrap">
-          <h1 className="text-[22px] font-extrabold text-lol-gold-light m-0">Augments Tier List</h1>
+          <h1 className="text-[22px] font-extrabold text-lol-gold-light m-0">Augment tier list</h1>
           <span className="text-xs text-lol-text">
             {queueLabel(queue)} · {label} · {totalGames.toLocaleString()} games
           </span>
@@ -238,7 +229,7 @@ export default function Augments() {
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs tabular-nums min-w-[6rem] text-lol-text">
-          {sorted.length} augment{sorted.length === 1 ? "" : "s"}
+          {visible.size} augment{visible.size === 1 ? "" : "s"}
         </span>
         <div className="grid grid-cols-4 gap-1.5 w-full max-[700px]:[&>button]:px-1 max-[700px]:[&>button]:text-center min-[701px]:flex min-[701px]:flex-wrap min-[701px]:w-auto min-[701px]:items-center">
           <RarityFilter value={rarityFilter} onChange={setRarityFilter} />
@@ -253,7 +244,17 @@ export default function Augments() {
       <StatBoard
         columns={columns}
         rows={sorted}
+        visibleRows={visible}
+        onReset={
+          search || rarityFilter !== "all"
+            ? () => {
+                setSearch("");
+                setRarityFilter("all");
+              }
+            : undefined
+        }
         rowKey={(a) => a.augment_id}
+        isExpanded={(a) => expanded.has(a.augment_id)}
         onRowClick={(a) => toggleExpand(a.augment_id)}
         sort={sort}
         onSort={toggle}
@@ -264,7 +265,10 @@ export default function Augments() {
         empty="No augments found"
         renderAfterRow={(a) =>
           expanded.has(a.augment_id) ? (
-            <tr className="board-expansion border-t border-lol-border/30 bg-lol-dark/40">
+            <tr
+              id={"augment-details-" + a.augment_id}
+              className="board-expansion border-t border-lol-border/30 bg-lol-dark/40"
+            >
               <td colSpan={columns.length} className="px-4 py-3 space-y-4">
                 {source === "community" && (
                   <div>

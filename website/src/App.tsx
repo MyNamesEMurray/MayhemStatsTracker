@@ -54,6 +54,7 @@ import ComparePage from "./components/ComparePage";
 import AugmentsTable from "./components/AugmentsTable";
 import ChampionDetail from "./components/ChampionDetail";
 import ChampionsTable from "./components/ChampionsTable";
+import { useMedia } from "./lib/useMedia";
 import PatchRangeSelect from "../../src/shared/ui/PatchRangeSelect";
 import { AD_SLOTS, loadAdSense } from "./lib/adsense";
 import { championSlug } from "./lib/slug";
@@ -79,7 +80,7 @@ interface ChampionRows {
   augmentRows: AugmentStatRow[];
   itemRows: ItemStatRow[];
   purchaseRows: ItemPurchaseRow[];
-  matchupRows: MatchupStatRow[];
+  matchupRows: MatchupStatRow[] | null;
 }
 
 // A fresh patch has almost nothing in it for the first day or two, and the
@@ -93,6 +94,7 @@ const AUTO_WIDEN_MIN_CHAMPION_GAMES = MIN_SAMPLE;
 // Never reach back further than this - old patches are a different mode
 
 export default function App() {
+  const phone = useMedia("(max-width: 700px)");
   const [data, setData] = useState<LoadedData | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Which patches exist, and which of them have been fetched. The second is
@@ -286,6 +288,7 @@ export default function App() {
   // A champion page's own rows. Fetched when the page opens and kept until a
   // different champion is opened, so going back to the tier list and returning
   // doesn't refetch.
+  const [buildAttempt, retryBuild] = useState(0);
   const [championRows, setChampionRows] = useState<ChampionRows | null>(null);
   const [championRowsError, setChampionRowsError] = useState<string | null>(null);
   const championPatches = useMemo(() => {
@@ -296,11 +299,11 @@ export default function App() {
   }, [patchList, patchParam]);
   const championPatchKey = championPatches?.join(",") ?? "*";
   useEffect(() => {
+    setChampionRowsError(null);
     if (selectedChampion == null) return;
     if (championRows?.championId === selectedChampion && championRows.patchKey === championPatchKey)
       return;
     let active = true;
-    setChampionRowsError(null);
     Promise.all([
       fetchChampionAugments(selectedChampion, championPatches),
       fetchChampionItems(selectedChampion, championPatches),
@@ -308,7 +311,7 @@ export default function App() {
       // Matchups are the one of the four that can fail without taking the
       // page with it: the rollup is newer than the others, so a deploy where
       // the view is not there yet loses a panel rather than a champion page.
-      fetchChampionMatchups(selectedChampion, championPatches).catch(() => [] as MatchupStatRow[]),
+      fetchChampionMatchups(selectedChampion, championPatches).catch(() => null),
     ])
       .then(([augmentRows, itemRows, purchaseRows, matchupRows]) => {
         if (active)
@@ -327,7 +330,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [selectedChampion, championRows, championPatches, championPatchKey]);
+  }, [selectedChampion, championRows, championPatches, championPatchKey, buildAttempt]);
 
   // From community_patch_spans (21 rows) rather than from the stat rows,
   // because the stat rows are no longer every patch: deriving the picker's
@@ -548,6 +551,7 @@ export default function App() {
   const navTab = (label: string, active: boolean, onClick: () => void) => (
     <button
       onClick={onClick}
+      aria-current={active ? "page" : undefined}
       className={`flex items-center max-[600px]:justify-center px-3.5 max-[600px]:px-1 max-[600px]:py-2.5 text-[13px] max-[360px]:text-[11px] font-semibold transition-colors ${
         active
           ? "text-lol-gold-light shadow-[inset_0_-2px_0_var(--color-lol-gold)]"
@@ -566,6 +570,7 @@ export default function App() {
         {/* Unified chrome: full-width bar, frozen to the top on desktop */}
         <header
           ref={headerRef}
+          data-site-header=""
           className="md:sticky md:top-0 md:z-40 bg-lol-dark border-b border-lol-border/60"
         >
           {/* Wraps at every width: logo + nav + the whole filter group only fit
@@ -597,13 +602,16 @@ export default function App() {
               )}
             >
               <DownloadIcon width={14} height={14} />
-              <span className="max-[380px]:hidden">Download app</span>
-              <span className="min-[381px]:hidden">App</span>
+              <span className="max-[700px]:hidden">Windows app</span>
+              <span className="min-[701px]:hidden">App</span>
             </a>
             {/* The nav takes the slack instead of the filter group using ml-auto:
               that right-aligns the filters while they share the top row, but
               leaves them left-aligned with everything else once they wrap. */}
-            <nav className="flex gap-1 self-stretch min-[1081px]:flex-1 max-[600px]:grid max-[600px]:grid-cols-[1.2fr_1.2fr_1.1fr_1.3fr_.7fr] max-[600px]:gap-0 max-[600px]:w-full">
+            <nav
+              aria-label="Site"
+              className="flex gap-1 self-stretch min-[1081px]:flex-1 max-[600px]:grid max-[600px]:grid-cols-[1.2fr_1.2fr_1.1fr_1.3fr_.7fr] max-[600px]:gap-0 max-[600px]:w-full"
+            >
               {navTab(
                 "Champions",
                 !onCommunityPage && (tab === "champions" || onChampionPage),
@@ -637,8 +645,9 @@ export default function App() {
               there doing nothing. Hidden rather than disabled: a control that
               can't change anything shouldn't ask to be tried. */}
             {!onCommunityPage && tab !== "compare" && (
-              <div className="flex items-center gap-2 py-2 max-[1080px]:w-full max-[1080px]:pt-1 max-[1080px]:pb-3 max-[1080px]:flex-wrap max-[600px]:[&>div]:w-full max-[600px]:[&_select:only-child]:!w-full">
+              <div className="patch-controls flex items-center gap-2 py-2 max-[1080px]:w-full max-[1080px]:pt-1 max-[1080px]:pb-3 max-[1080px]:flex-wrap max-[600px]:[&>div]:w-full ">
                 <PatchRangeSelect
+                  compact={phone}
                   patches={patches}
                   selection={parsePatchParam(patchParam, patches)}
                   onChange={(next) => setParam("patch", encodePatchParam(next, patches))}
@@ -649,160 +658,180 @@ export default function App() {
         </header>
 
         <div className="max-w-[1120px] min-[1300px]:max-w-[1320px] min-[1700px]:max-w-[1560px] min-[2000px]:max-w-[1760px] mx-auto px-6 pt-7 pb-14">
-          {error && (
-            <div className="bg-lol-card border border-lol-loss/40 rounded-xl p-5 text-sm">
-              <p className="text-lol-loss mb-2">Couldn't load community stats: {error}</p>
-              <Button onClick={() => window.location.reload()}>Retry</Button>
-            </div>
-          )}
-
-          {autoWiden && !onCommunityPage && tab !== "compare" && (
-            <AutoWidenNotice
-              widen={autoWiden}
-              scope={selectedChampion != null ? "on this champion" : "so far"}
-            />
-          )}
-
-          {showWidenHint && autoWidenTo && !onCommunityPage && tab !== "compare" && (
-            <WidenHint
-              widen={autoWidenTo}
-              scope={selectedChampion != null ? "on this champion" : "so far"}
-              onApply={applyWiden}
-            />
-          )}
-
-          {onCommunityPage && <CommunityPage />}
-
-          {!error && !data && !onCommunityPage && (
-            <div className="text-center text-lol-text py-20">Loading community stats...</div>
-          )}
-
-          {data && onChampionPage && selectedChampion == null && (
-            <div className="space-y-4">
-              <button
-                onClick={() => navigate("/")}
-                className="text-sm text-lol-gold hover:underline"
-              >
-                ← All champions
-              </button>
-              <div className={`${PANEL} p-8 text-center text-sm text-lol-text`}>
-                No champion found at this address.
+          <main>
+            {error && (
+              <div className="bg-lol-card border border-lol-loss/40 rounded-xl p-5 text-sm">
+                <p className="text-lol-loss mb-2">Couldn't load community stats: {error}</p>
+                <Button onClick={() => window.location.reload()}>Retry</Button>
               </div>
-            </div>
-          )}
-
-          {data && onChampionPage && selectedChampion != null && championRowsError && (
-            <div className={`${PANEL} p-8 text-center text-sm text-lol-text`}>
-              Could not load this champion's builds. {championRowsError}
-            </div>
-          )}
-
-          {data &&
-            onChampionPage &&
-            selectedChampion != null &&
-            !championRowsError &&
-            championRows?.championId !== selectedChampion && (
-              <div className="text-center text-lol-text py-20">Loading builds...</div>
             )}
 
-          {data &&
-            onChampionPage &&
-            selectedChampion != null &&
-            championRows?.championId === selectedChampion && (
-              <>
-                <ChampionDetail
-                  championId={selectedChampion}
-                  championRows={data.championRows}
-                  augmentRows={championRows.augmentRows}
-                  itemRows={championRows.itemRows}
-                  purchaseRows={championRows.purchaseRows}
-                  matchupRows={championRows.matchupRows}
-                  onSelectChampion={openChampion}
-                  filters={filters}
-                  championData={data.championData}
-                  augmentData={data.augmentData}
-                  onBack={() => navigate("/")}
-                  onCompare={() => {
-                    navigate("/");
-                    setParam("tab", "compare");
-                    setParam("view", null);
-                    setParam("pin", String(selectedChampion));
-                  }}
-                />
-              </>
-            )}
-
-          {data &&
-            !onChampionPage &&
-            !onCommunityPage &&
-            tab === "compare" &&
-            patches.length > 0 && (
-              <ComparePage
-                patches={patches}
-                from={params.get("from") ?? patches[1] ?? patches[0]}
-                to={params.get("to") ?? patches[0]}
-                view={params.get("view") === "augments" ? "augments" : "champions"}
-                queue={queue}
-                championData={data.championData}
-                augmentData={data.augmentData}
-                pinned={pinned}
-                onChange={setParam}
+            {autoWiden && !onCommunityPage && tab !== "compare" && (
+              <AutoWidenNotice
+                widen={autoWiden}
+                scope={selectedChampion != null ? "on this champion" : "so far"}
               />
             )}
 
-          {data && !onChampionPage && !onCommunityPage && tab !== "compare" && (
-            <>
-              {/* Page title */}
-              <div className="flex items-baseline gap-3 mb-4 flex-wrap">
-                <h1 className="text-[22px] font-extrabold text-lol-gold-light m-0">
-                  {tab === "champions" ? "Champions" : "Augments"} Tier List
-                </h1>
-                <span className="text-xs">
-                  {queueLabel} · {patchLabel} · {totalGames.toLocaleString()} games
-                  {loadingMore && (
-                    // A widened range fetches the patches it added. Saying so
-                    // beats letting the count climb with no explanation.
-                    <span className="text-lol-text/70"> · loading older patches…</span>
-                  )}
-                </span>
+            {showWidenHint && autoWidenTo && !onCommunityPage && tab !== "compare" && (
+              <WidenHint
+                widen={autoWidenTo}
+                scope={selectedChampion != null ? "on this champion" : "so far"}
+                onApply={applyWiden}
+              />
+            )}
+
+            {onCommunityPage && <CommunityPage />}
+
+            {!error && !data && !onCommunityPage && (
+              <div className="table-loading" role="status">
+                Loading community stats...
               </div>
+            )}
 
-              <AdSlot slot={AD_SLOTS.top} />
+            {data && onChampionPage && selectedChampion == null && (
+              <div className="space-y-4">
+                <button
+                  onClick={() => navigate("/")}
+                  className="text-sm text-lol-gold hover:underline"
+                >
+                  ← All champions
+                </button>
+                <div className={`${PANEL} p-8 text-center text-sm text-lol-text`}>
+                  No champion found at this address.
+                </div>
+              </div>
+            )}
 
-              {tab === "augments" && failedAugments.length > 0 && (
-                <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-lol-loss/40 bg-lol-card px-4 py-3 text-[13px]">
-                  <span className="text-lol-loss">
-                    Some augment numbers didn't load, so the counts below are incomplete.
-                  </span>
-                  <Button onClick={retryAugments}>Retry</Button>
+            {data && onChampionPage && selectedChampion != null && championRowsError && (
+              <div className={`${PANEL} p-8 text-center text-sm text-lol-text`}>
+                Could not load this champion's builds.{" "}
+                <Button onClick={() => retryBuild((n) => n + 1)}>Retry</Button>
+              </div>
+            )}
+
+            {data &&
+              onChampionPage &&
+              selectedChampion != null &&
+              !championRowsError &&
+              (championRows?.championId !== selectedChampion ||
+                championRows.patchKey !== championPatchKey) && (
+                <div className="table-loading" role="status">
+                  Loading builds...
                 </div>
               )}
-              {tab === "augments" ? (
-                <AugmentsTable
-                  rows={data.augmentRows}
-                  filters={filters}
-                  totalSlots={totalSlots}
+
+            {data &&
+              onChampionPage &&
+              selectedChampion != null &&
+              championRows?.championId === selectedChampion &&
+              championRows.patchKey === championPatchKey && (
+                <>
+                  <ChampionDetail
+                    key={selectedChampion}
+                    championId={selectedChampion}
+                    championRows={data.championRows}
+                    augmentRows={championRows.augmentRows}
+                    itemRows={championRows.itemRows}
+                    purchaseRows={championRows.purchaseRows}
+                    matchupRows={championRows.matchupRows}
+                    onRetryMatchups={async () => {
+                      const next = await fetchChampionMatchups(selectedChampion, championPatches);
+                      setChampionRows((old) =>
+                        old === championRows ? { ...old, matchupRows: next } : old,
+                      );
+                    }}
+                    onSelectChampion={openChampion}
+                    filters={filters}
+                    championData={data.championData}
+                    augmentData={data.augmentData}
+                    onBack={() => navigate("/")}
+                    onCompare={() => {
+                      navigate("/");
+                      setParam("tab", "compare");
+                      setParam("view", null);
+                      setParam("pin", String(selectedChampion));
+                    }}
+                  />
+                </>
+              )}
+
+            {data &&
+              !onChampionPage &&
+              !onCommunityPage &&
+              tab === "compare" &&
+              patches.length > 0 && (
+                <ComparePage
+                  patches={patches}
+                  from={params.get("from") ?? patches[1] ?? patches[0]}
+                  to={params.get("to") ?? patches[0]}
+                  view={params.get("view") === "augments" ? "augments" : "champions"}
+                  queue={queue}
+                  championData={data.championData}
                   augmentData={data.augmentData}
-                  championData={data.championData}
-                  onSelectChampion={openChampion}
-                />
-              ) : (
-                <ChampionsTable
-                  rows={data.championRows}
-                  filters={filters}
-                  totalSlots={totalSlots}
-                  championData={data.championData}
-                  onSelectChampion={openChampion}
+                  pinned={pinned}
+                  onChange={setParam}
                 />
               )}
-            </>
-          )}
 
-          <AdSlot slot={AD_SLOTS.bottom} />
+            {data && !onChampionPage && !onCommunityPage && tab !== "compare" && (
+              <>
+                {/* Page title */}
+                <div className="ranking-title">
+                  <h1 className="text-[22px] font-extrabold text-lol-gold-light m-0">
+                    {tab === "champions" ? "Champion" : "Augment"} tier list
+                  </h1>
+                  <span className="text-xs">
+                    {queueLabel} · {patchLabel} · {totalGames.toLocaleString()} games{" "}
+                    <a href="/about/" aria-label="How scores work" className="whitespace-nowrap">
+                      · {phone ? "Scoring" : "How scores work"}
+                    </a>
+                    {loadingMore && (
+                      // A widened range fetches the patches it added. Saying so
+                      // beats letting the count climb with no explanation.
+                      <span className="text-lol-text/70"> · loading older patches…</span>
+                    )}
+                  </span>
+                </div>
 
+                <AdSlot slot={AD_SLOTS.top} />
+
+                {tab === "augments" && failedAugments.length > 0 && (
+                  <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-lol-loss/40 bg-lol-card px-4 py-3 text-[13px]">
+                    <span className="text-lol-loss">
+                      Some augment numbers didn't load, so the counts below are incomplete.
+                    </span>
+                    <Button onClick={retryAugments}>Retry</Button>
+                  </div>
+                )}
+                {tab === "augments" ? (
+                  <AugmentsTable
+                    incomplete={failedAugments.length > 0}
+                    rows={data.augmentRows}
+                    filters={filters}
+                    totalSlots={totalSlots}
+                    augmentData={data.augmentData}
+                    championData={data.championData}
+                    onSelectChampion={openChampion}
+                  />
+                ) : (
+                  <ChampionsTable
+                    patches={patches}
+                    rows={data.championRows}
+                    filters={filters}
+                    totalSlots={totalSlots}
+                    championData={data.championData}
+                    onSelectChampion={openChampion}
+                  />
+                )}
+              </>
+            )}
+
+            <AdSlot slot={AD_SLOTS.bottom} />
+          </main>
           {/* Footer */}
           <footer className="mt-10 pt-6 border-t border-lol-border/50 space-y-3 text-xs text-lol-text/80">
-            <nav className="flex flex-wrap gap-x-4 gap-y-1 text-lol-text">
+            <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-1 text-lol-text">
               <a href="/guide/" className="hover:text-lol-gold">
                 ARAM Mayhem guide
               </a>

@@ -8,6 +8,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import {
+  cacheRosterCells,
   compareValues,
   sortOptions,
   sortRows,
@@ -121,5 +122,43 @@ describe("sortOptions", () => {
     const labels = sortOptions(columns).map((o) => o.label);
     assert.ok(!labels.includes("#"));
     assert.ok(!labels.includes("No value"));
+  });
+});
+
+describe("cached board cells", () => {
+  test("search can renumber matches without rebuilding their other cells", () => {
+    let calls = 0;
+    const [rank, name] = cacheRosterCells<Row, Key>(rows, [
+      { key: null, area: "rank", label: "#", render: (_, i) => i + 1 },
+      {
+        key: "name",
+        label: "Champion",
+        render: (r) => {
+          calls++;
+          return r.name;
+        },
+      },
+    ]);
+    assert.equal(rank.render(rows[2], 0), 1);
+    assert.equal(name.render(rows[2], 0), "Zed");
+    assert.equal(rank.render(rows[2], 2), 3);
+    assert.equal(name.render(rows[2], 2), "Zed");
+    assert.equal(calls, rows.length);
+  });
+  test("empty cells stay cached and pinned rows outside the roster still render", () => {
+    let calls = 0;
+    const [cell] = cacheRosterCells<Row, Key>(rows.slice(0, 2), [
+      {
+        key: "n",
+        label: "Score",
+        render: (r) => {
+          calls++;
+          return r.n > 1 ? r.n : null;
+        },
+      },
+    ]);
+    assert.equal(cell.render(rows[1], 0), null);
+    assert.equal(calls, 2);
+    assert.equal(cell.render(rows[2], -1), 2);
   });
 });

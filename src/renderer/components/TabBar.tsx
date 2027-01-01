@@ -38,7 +38,10 @@ export default function TabBar({
 }) {
   const live = useLiveGame();
   return (
-    <div className="shrink-0 flex items-center bg-lol-title-bar border-b border-lol-border/60 px-2">
+    <nav
+      aria-label="Tracker"
+      className="tracker-tabs shrink-0 flex items-center bg-lol-title-bar border-b border-lol-border/60 px-2"
+    >
       {/* Only while a game is running. A tab that says "no game" for the
           twenty-three hours a day nobody is in one is a tab in the way. */}
       {live?.inGame && (
@@ -78,17 +81,20 @@ export default function TabBar({
             onClick={onShowUpdate}
             className="text-xs text-lol-gold hover:text-lol-gold-light transition-colors cursor-pointer"
           >
-            v{update.latest} available
+            <span className="max-[1050px]:hidden">v{update.latest} available</span>
+            <span className="min-[1051px]:hidden">Update</span>
           </button>
         )}
         <span
           className="flex items-center gap-1.5 text-xs text-lol-text"
           title={statusLabels[status]}
+          role="status"
+          aria-label={statusLabels[status]}
         >
           <span className={`w-[7px] h-[7px] rounded-full ${statusColors[status]}`} />
-          <span className="max-[900px]:hidden">{statusLabels[status]}</span>
+          <span className="max-[1050px]:hidden">{statusLabels[status]}</span>
         </span>
       </div>
-    </div>
+    </nav>
   );
 }

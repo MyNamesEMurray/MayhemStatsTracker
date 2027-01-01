@@ -24,7 +24,7 @@ export default function TitleBar({ version }: { version: string }) {
         <span className="leading-none">
           MAYHEM
           <span className="text-lol-gold">STATS</span>
-          <span className="text-lol-gold font-black">TRACKER</span>
+          <span className="ml-2 text-lol-text font-semibold">Tracker</span>
         </span>
       </span>
       {version && (

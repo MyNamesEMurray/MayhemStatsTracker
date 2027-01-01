@@ -83,3 +83,19 @@ export function sortOptions<Row, K extends string>(
     .filter((c): c is BoardColumn<Row, K> & { key: K } => c.key != null && c.sortValue != null)
     .map((c) => ({ key: c.key, label: c.label, naturalDir: c.naturalDir }));
 }
+
+// A filter changes positions, not the data behind a row. Keep rank live and
+// reuse the other rendered cells for the lifetime of this ordered list.
+export function cacheRosterCells<Row, K extends string>(
+  rows: readonly Row[],
+  columns: readonly BoardColumn<Row, K>[],
+): BoardColumn<Row, K>[] {
+  return columns.map((column) => {
+    if (column.area === "rank") return column;
+    const values = new Map(rows.map((row, i) => [row, column.render(row, i)] as const));
+    return {
+      ...column,
+      render: (row, index) => (values.has(row) ? values.get(row) : column.render(row, index)),
+    };
+  });
+}

@@ -28,7 +28,7 @@ export default function Friends() {
 
   const sorted = useMemo(() => {
     if (!data) return [];
-    let filtered = data.filter((t) => t.name.toLowerCase().includes(search.toLowerCase()));
+    let filtered = data.filter((t) => t.name.toLowerCase().includes(search.trim().toLowerCase()));
 
     filtered.sort((a, b) => {
       if (sortKey === "name") {
@@ -69,8 +69,10 @@ export default function Friends() {
     <div className="w-full space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <h1 className="text-xl font-bold text-lol-text-bright">Friends</h1>
-          <span className="text-sm text-lol-text">{sorted.length} players · 2+ games together</span>
+          <h1 className="text-[22px] font-extrabold text-lol-gold-light">Friends</h1>
+          <span className="text-sm text-lol-text">
+            {sorted.length} {sorted.length === 1 ? "player" : "players"} · 2+ games together
+          </span>
         </div>
         <SearchField
           value={search}
@@ -80,23 +82,23 @@ export default function Friends() {
         />
       </div>
 
-      <div className={`${PANEL} overflow-hidden`}>
-        <table className="w-full">
-          <thead className="bg-lol-dark/50">
+      <div className={`${PANEL} overflow-x-auto`}>
+        <table className="friends-board w-full">
+          <thead>
             <tr>
               <th className="px-3 py-2 text-left text-[11px] font-medium text-lol-text uppercase tracking-[0.08em] w-12">
                 #
               </th>
               <SortHeader label="Player" field="name" naturalDir="asc" {...sortProps} />
               <SortHeader label="Games" field="games" {...sortProps} />
-              <SortHeader label="Win Rate" field="winRate" {...sortProps} />
+              <SortHeader label="Win rate" field="winRate" {...sortProps} />
               <SortHeader label="Their KDA" field="kda" {...sortProps} />
               {/* A row of champion icons, not a value - there is no order to
                   put them in */}
               <th className="px-3 py-2 text-left text-[11px] font-medium text-lol-text uppercase tracking-[0.08em]">
-                Top Champions
+                Top champions
               </th>
-              <SortHeader label="Last Played" field="lastPlayed" {...sortProps} />
+              <SortHeader label="Last played" field="lastPlayed" {...sortProps} />
             </tr>
           </thead>
           <tbody>
@@ -118,7 +120,13 @@ export default function Friends() {
                   <td className="px-3 py-1.5">
                     <div className="flex items-center gap-2">
                       <SummonerIcon iconId={t.profileIcon} size={28} />
-                      <span className="text-sm text-lol-text-bright">{t.name}</span>
+                      <button
+                        type="button"
+                        title={t.name}
+                        className="text-sm text-left text-lol-text-bright truncate max-[900px]:max-w-[90px] max-w-60"
+                      >
+                        {t.name}
+                      </button>
                     </div>
                   </td>
                   <td className="px-3 py-1.5 text-sm text-lol-text-bright">{t.games}</td>
@@ -128,7 +136,7 @@ export default function Friends() {
                   <td className="px-3 py-1.5">
                     <div className="flex flex-col">
                       <span className={`text-sm ${kdaColor(ratio)}`}>{ratioStr}</span>
-                      <span className="text-[10px] text-lol-text">
+                      <span className="text-[10px] text-lol-text whitespace-nowrap">
                         {avgKills.toFixed(1)} / {avgDeaths.toFixed(1)} / {avgAssists.toFixed(1)}
                       </span>
                     </div>

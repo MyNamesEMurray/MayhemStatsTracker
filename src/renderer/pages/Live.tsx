@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { LABEL, PANEL } from "../../shared/ui/primitives";
 import { useIpc } from "../hooks/useIpc";
@@ -82,6 +82,7 @@ type Detail = { augments: AugmentStats[]; items: ItemStats[] };
 
 export default function Live() {
   const live = useLiveGame();
+  const [hideTaken, setHideTaken] = useState(true);
   const navigate = useNavigate();
   const champData = useChampionData();
   const augmentData = useAugmentData();
@@ -240,13 +241,38 @@ export default function Live() {
             </p>
           </div>
         </div>
-        <PatchRangeSelect
-          patches={patchOptions}
-          selection={patchSelection}
-          onChange={setPatchSelection}
-        />
+        <div className="flex items-center gap-3 flex-wrap">
+          {live.gameTime != null && (
+            <span className="text-lol-win text-sm font-semibold">
+              ● {Math.floor(live.gameTime / 60)}:
+              {String(Math.floor(live.gameTime % 60)).padStart(2, "0")}
+            </span>
+          )}
+          <PatchRangeSelect
+            patches={patchOptions}
+            selection={patchSelection}
+            onChange={setPatchSelection}
+          />
+        </div>
       </div>
 
+      {!!live.takenAugments?.length && (
+        <div className={PANEL + " p-3 flex items-center justify-between gap-4 text-sm"}>
+          <div>
+            <span className="text-lol-text mr-3">Already taken</span>
+            <strong className="text-lol-text-bright">{live.takenAugments.join(" · ")}</strong>
+          </div>
+          <label className="flex items-center gap-2 shrink-0">
+            <input
+              className="checkbox"
+              type="checkbox"
+              checked={hideTaken}
+              onChange={(e) => setHideTaken(e.target.checked)}
+            />
+            Hide taken
+          </label>
+        </div>
+      )}
       {championId == null && (
         <div className={`${PANEL} p-4 text-sm text-lol-text`}>
           A game is running, but the champion has not come through yet. This fills in within a few
@@ -262,14 +288,21 @@ export default function Live() {
 
       {championId != null && !error && (
         <div className="grid gap-3 grid-cols-1 min-[900px]:grid-cols-3">
-          {RARITIES.map((rarity) => (
-            <RarityColumn
-              key={rarity}
-              rarity={rarity}
-              rows={byRarity.get(rarity) ?? []}
-              taken={taken}
-            />
-          ))}
+          {!detail ? (
+            <div role="status" className="table-loading col-span-full">
+              Loading augments…
+            </div>
+          ) : (
+            RARITIES.map((rarity) => (
+              <RarityColumn
+                key={rarity}
+                rarity={rarity}
+                rows={byRarity.get(rarity) ?? []}
+                taken={taken}
+                hideTaken={hideTaken}
+              />
+            ))
+          )}
         </div>
       )}
 
@@ -282,10 +315,10 @@ export default function Live() {
       <p className="text-xs text-lol-text/70">
         Ranked by Score, which is the win rate the record supports out of 100, so a thin sample sits
         below the rate it happened to produce. Tiers rank each augment against others of its rarity.
-        * fewer than {MIN_SAMPLE} games - treat with caution. Augments already taken and items
-        already bought are read from the game and struck off. The game does not tell this app which
-        three augments it is offering you, so match your offer against the list rather than
-        expecting it to pick.
+        * fewer than {MIN_SAMPLE} games - treat with caution. Small sample marks fewer than 50
+        picks. The top item suggestion is the highest-ranked unowned core item. The game does not
+        tell this app which three augments it is offering you, so match your offer against the list
+        rather than expecting it to pick.
       </p>
     </div>
   );
@@ -335,7 +368,9 @@ function CoreBuild({
           {next.length === 0 ? (
             <p className="text-sm text-lol-text-bright">Build complete - that is the whole core.</p>
           ) : (
-            next.map((i) => <ItemTile key={i.item_id} row={i} itemData={itemData} />)
+            next.map((i, index) => (
+              <ItemTile suggested={index === 0} key={i.item_id} row={i} itemData={itemData} />
+            ))
           )}
           {held.length > 0 && (
             <>
@@ -356,10 +391,12 @@ function ItemTile({
   row,
   itemData,
   bought = false,
+  suggested = false,
 }: {
   row: ItemStats;
   itemData: ItemData;
   bought?: boolean;
+  suggested?: boolean;
 }) {
   const name = itemData[row.item_id]?.name ?? `Item ${row.item_id}`;
   const low = row.picks < MIN_SAMPLE;
@@ -378,6 +415,15 @@ function ItemTile({
       <span className="rounded-md overflow-hidden leading-none">
         <ItemIcon itemId={row.item_id} size={size} />
       </span>
+      <span
+        className={
+          "text-xs max-w-[115px] truncate mt-1 " +
+          (suggested ? "text-lol-gold" : "text-lol-text-bright")
+        }
+      >
+        {name}
+      </span>
+      {suggested && <span className="text-lol-gold text-[11px]">Top suggestion</span>}
       {!bought && (
         <>
           <span className={`text-xs mt-1 ${low ? "text-lol-text" : "text-lol-text-bright"}`}>
@@ -394,10 +440,12 @@ function RarityColumn({
   rarity,
   rows,
   taken,
+  hideTaken,
 }: {
   rarity: string;
   rows: AugmentStats[];
   taken: Set<number>;
+  hideTaken: boolean;
 }) {
   const tiers = useMemo(
     () =>
@@ -413,8 +461,8 @@ function RarityColumn({
     const sorted = [...rows].sort((a, b) => score(b.wins, b.picks) - score(a.wins, a.picks));
     // An augment already taken cannot be offered again, so it leaves the
     // ranking rather than sitting in it greyed out and using up a line
-    return sorted.filter((a) => !taken.has(a.augment_id)).slice(0, PER_RARITY);
-  }, [rows, taken]);
+    return sorted.filter((a) => !hideTaken || !taken.has(a.augment_id)).slice(0, PER_RARITY);
+  }, [rows, taken, hideTaken]);
 
   const struck = rows.filter((a) => taken.has(a.augment_id));
 
@@ -430,23 +478,33 @@ function RarityColumn({
       </div>
       {ranked.length === 0 ? (
         <p className="px-3 py-4 text-xs text-lol-text">
-          No community games with this champion and rarity yet.
+          {rows.length
+            ? "All known options already taken."
+            : "No community games with this champion and rarity yet."}
         </p>
       ) : (
         <ul>
           {ranked.map((a) => (
             <li
               key={a.augment_id}
-              className="flex items-center gap-2 px-3 py-2 border-t border-lol-border/40 first:border-t-0"
+              className="live-option px-3 py-2 border-t border-lol-border/40 first:border-t-0"
             >
               <div className="min-w-0 flex-1">
-                <AugmentIcon augmentId={a.augment_id} size={26} showName />
+                <AugmentIcon augmentId={a.augment_id} size={28} showName />
+                <div className="text-[11px] ml-9 mt-1">
+                  {formatWhole(a.picks)} picks{" "}
+                  {taken.has(a.augment_id) ? (
+                    <span className="text-lol-gold"> · Taken</span>
+                  ) : a.picks < 50 ? (
+                    <span className="text-lol-gold"> · Small sample</span>
+                  ) : null}
+                </div>
               </div>
               <TierBadge tier={tiers.get(a.augment_id)!} games={a.picks} />
               <span className="w-9 text-right text-[13px] font-semibold text-lol-text-bright">
                 {score(a.wins, a.picks).toFixed(1)}
               </span>
-              <div className="w-[104px] shrink-0">
+              <div className="live-meter">
                 <WinRateBar wins={a.wins} total={a.picks} />
               </div>
             </li>

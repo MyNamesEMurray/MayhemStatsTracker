@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useEffect, useState } from "react";
 import { parseInline } from "../../shared/inline-markdown";
 import { Button } from "../../shared/ui/primitives";
@@ -19,6 +20,13 @@ export default function UpdateDialog({
     return window.api.onUpdateProgress(setProgress);
   }, []);
 
+  const modal = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = modal.current;
+    if (!node) return;
+    node.showModal();
+    return () => node.close();
+  }, []);
   const handleUpdate = async () => {
     if (!update.assetUrl) {
       setError("No download found for this release");
@@ -62,8 +70,14 @@ export default function UpdateDialog({
     );
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
+    <dialog
+      aria-label="Update available"
+      ref={modal}
+      onCancel={(e) => {
+        if (downloading) e.preventDefault();
+        else onClose();
+      }}
+      className="tracker-dialog fixed inset-0 z-50 flex items-center justify-center bg-black/60"
       onClick={downloading ? undefined : onClose}
     >
       <div
@@ -142,6 +156,6 @@ export default function UpdateDialog({
           </Button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

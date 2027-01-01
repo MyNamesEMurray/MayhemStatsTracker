@@ -283,10 +283,15 @@ export default function Settings() {
   }, [liveDebug]);
 
   // Developer tools ship in every build but stay hidden until Ctrl+Shift+D
+  const [section, setSection] = useState("General");
   const [devMode, setDevMode] = useState(false);
   useEffect(() => {
     window.api.getSetting("developer_mode").then((v) => setDevMode(v === "true"));
-    const onToggle = (e: Event) => setDevMode((e as CustomEvent<boolean>).detail);
+    const onToggle = (e: Event) => {
+      const enabled = (e as CustomEvent<boolean>).detail;
+      setDevMode(enabled);
+      setSection(enabled ? "Developer" : "General");
+    };
     window.addEventListener("mayhem-developer-mode", onToggle);
     return () => window.removeEventListener("mayhem-developer-mode", onToggle);
   }, []);
@@ -428,56 +433,104 @@ export default function Settings() {
   if (loading) return null;
 
   return (
-    <div className="max-w-[1400px] grid min-[861px]:grid-cols-2 gap-4 items-start">
-      <div className="flex flex-col gap-4">
-        <Panel label="General">
-          <SettingRow
-            name="Minimize to tray on close"
-            description="Keep recording games from the system tray when the window is closed"
-          >
-            <Toggle checked={minimizeToTray} onChange={handleToggle} />
-          </SettingRow>
-          <SettingRow
-            name="Hide ARAM Mayhem Classic games"
-            description="Exclude the limited-time Classic queue from all stats and match history"
-          >
-            <Toggle checked={hideClassic} onChange={handleHideClassicToggle} />
-          </SettingRow>
-          <SettingRow
-            name="Start with Windows"
-            description={
-              startup?.supported === false
-                ? "Available in the installed and portable builds - not when running from source"
-                : "Launch MayhemStats Tracker to the tray when you sign in, so games are recorded without opening it first"
-            }
-          >
-            <Toggle
-              checked={startup?.enabled ?? false}
-              onChange={handleStartupToggle}
-              disabled={!startup?.supported}
-            />
-          </SettingRow>
-          <SettingRow
-            name="Watch games while you play"
-            description="Reads the game's own live data on this machine. Records the order every player buys items in, which shows up in match details, and opens the In game tab with the best augments for your champion"
-          >
-            <Toggle checked={liveTracking} onChange={handleLiveTrackingToggle} />
-          </SettingRow>
-          <SettingRow
-            name="Check for updates"
-            description="Updates are checked at launch and every few hours; this checks right now"
-          >
-            <button
-              onClick={handleCheckUpdates}
-              disabled={checkingUpdate}
-              className={BUTTON_SECONDARY}
-            >
-              {checkingUpdate ? "Checking..." : "Check now"}
-            </button>
-          </SettingRow>
-          {updateCheckStatus && <p className="text-xs text-lol-text">{updateCheckStatus}</p>}
-        </Panel>
+    <div className="max-w-[1320px] space-y-4">
+      <h1 className="text-2xl font-bold text-lol-gold-light">Settings</h1>
+      <div className="section-switch">
+        {["General", "Community stats", "Data", ...(devMode ? ["Developer"] : [])].map((name) => (
+          <button key={name} aria-pressed={section === name} onClick={() => setSection(name)}>
+            {name}
+          </button>
+        ))}
+      </div>
+      <div hidden={section !== "General"}>
+        <div className="grid min-[980px]:grid-cols-2 gap-4 items-start">
+          <div className="space-y-4">
+            <Panel label="Startup & window">
+              <SettingRow
+                name="Start with Windows"
+                description={
+                  startup?.supported === false
+                    ? "Available in the installed and portable builds - not when running from source"
+                    : "Launch MayhemStats Tracker to the tray when you sign in, so games are recorded without opening it first"
+                }
+              >
+                <Toggle
+                  checked={startup?.enabled ?? false}
+                  onChange={handleStartupToggle}
+                  disabled={!startup?.supported}
+                />
+              </SettingRow>
+              <SettingRow
+                name="Minimize to tray on close"
+                description="Keep recording games from the system tray when the window is closed"
+              >
+                <Toggle checked={minimizeToTray} onChange={handleToggle} />
+              </SettingRow>
+            </Panel>
+            <Panel label="Game tracking">
+              {" "}
+              <SettingRow
+                name="Watch games while you play"
+                description="Reads the game's own live data on this machine. Records the order every player buys items in, which shows up in match details, and opens the In game tab with the best augments for your champion"
+              >
+                <Toggle checked={liveTracking} onChange={handleLiveTrackingToggle} />
+              </SettingRow>
+              <SettingRow
+                name="Hide ARAM Mayhem Classic games"
+                description="Exclude the limited-time Classic queue from all stats and match history"
+              >
+                <Toggle checked={hideClassic} onChange={handleHideClassicToggle} />
+              </SettingRow>
+            </Panel>
+          </div>
+          <div className="space-y-4">
+            <Panel label="Updates">
+              {" "}
+              <SettingRow
+                name="Check for updates"
+                description="Updates are checked at launch and every few hours; this checks right now"
+              >
+                <button
+                  onClick={handleCheckUpdates}
+                  disabled={checkingUpdate}
+                  className={BUTTON_SECONDARY}
+                >
+                  {checkingUpdate ? "Checking..." : "Check now"}
+                </button>
+              </SettingRow>
+              {updateCheckStatus && <p className="text-xs text-lol-text">{updateCheckStatus}</p>}
+            </Panel>
 
+            <Panel label="Community sharing">
+              <SettingRow
+                name={
+                  !uploadStatus
+                    ? "Sharing status unavailable"
+                    : uploadStatus.enabled
+                      ? "Sharing enabled"
+                      : "Sharing disabled"
+                }
+                description="Review what you contribute and manage previously shared matches."
+              >
+                <button className={BUTTON_SECONDARY} onClick={() => setSection("Community stats")}>
+                  Review
+                </button>
+              </SettingRow>
+            </Panel>
+            <Panel label="Match data">
+              <SettingRow
+                name="Local history"
+                description="Backfill, import, export or repair game data."
+              >
+                <button className={BUTTON_SECONDARY} onClick={() => setSection("Data")}>
+                  Manage
+                </button>
+              </SettingRow>
+            </Panel>
+          </div>
+        </div>
+      </div>
+      <div hidden={section !== "Community stats"} className="max-w-[900px]">
         <Panel label="Community stats">
           <SettingRow
             name="Share match data with mayhemstats.com"
@@ -512,46 +565,50 @@ export default function Settings() {
         </Panel>
       </div>
 
-      <Panel label="Data">
-        <SettingRow
-          name="Backfill match history"
-          description="Pull your older Mayhem games from Riot and add any that aren't stored yet - runs automatically the first time an account connects"
-        >
-          <button onClick={handleBackfill} disabled={backfilling} className={BUTTON_PRIMARY}>
-            {backfilling ? "Working..." : "Backfill"}
-          </button>
-        </SettingRow>
-        {backfillStatus && <p className="text-xs text-lol-text">{backfillStatus}</p>}
+      <div hidden={section !== "Data"} className="max-w-[900px]">
+        <Panel label="Data">
+          <SettingRow
+            name="Backfill match history"
+            description="Pull your older Mayhem games from Riot and add any that aren't stored yet - runs automatically the first time an account connects"
+          >
+            <button onClick={handleBackfill} disabled={backfilling} className={BUTTON_PRIMARY}>
+              {backfilling ? "Working..." : "Backfill"}
+            </button>
+          </SettingRow>
+          {backfillStatus && <p className="text-xs text-lol-text">{backfillStatus}</p>}
 
-        <SettingRow name="Export data" description="Save all match data to a JSON file for backup">
-          <button onClick={handleExport} className={BUTTON_SECONDARY}>
-            Export
-          </button>
-        </SettingRow>
-        {exportStatus && <p className="text-xs text-lol-text">{exportStatus}</p>}
+          <SettingRow
+            name="Export data"
+            description="Save all match data to a JSON file for backup"
+          >
+            <button onClick={handleExport} className={BUTTON_SECONDARY}>
+              Export
+            </button>
+          </SettingRow>
+          {exportStatus && <p className="text-xs text-lol-text">{exportStatus}</p>}
 
-        <SettingRow
-          name="Import data"
-          description="Load match data from a previously exported file"
-        >
-          <button onClick={handleImport} className={BUTTON_SECONDARY}>
-            Import
-          </button>
-        </SettingRow>
-        {importStatus && <p className="text-xs text-lol-text">{importStatus}</p>}
+          <SettingRow
+            name="Import data"
+            description="Load match data from a previously exported file"
+          >
+            <button onClick={handleImport} className={BUTTON_SECONDARY}>
+              Import
+            </button>
+          </SettingRow>
+          {importStatus && <p className="text-xs text-lol-text">{importStatus}</p>}
 
-        <SettingRow
-          name="Repair account data"
-          description="Re-detect which accounts are yours from game history, then rebuild stored stats, augments, and performance scores from the raw game data"
-        >
-          <button onClick={handleRepair} className={BUTTON_SECONDARY}>
-            Repair
-          </button>
-        </SettingRow>
-        {repairStatus && <p className="text-xs text-lol-text">{repairStatus}</p>}
-      </Panel>
-
-      {devMode && (
+          <SettingRow
+            name="Repair account data"
+            description="Re-detect which accounts are yours from game history, then rebuild stored stats, augments, and performance scores from the raw game data"
+          >
+            <button onClick={handleRepair} className={BUTTON_SECONDARY}>
+              Repair
+            </button>
+          </SettingRow>
+          {repairStatus && <p className="text-xs text-lol-text">{repairStatus}</p>}
+        </Panel>
+      </div>
+      {devMode && section === "Developer" && (
         <Panel label="Developer">
           <SettingRow
             name="Sync diagnostics"
@@ -607,6 +664,7 @@ export default function Settings() {
             <button
               onClick={async () => {
                 await window.api.setSetting("developer_mode", "false");
+                setSection("General");
                 setDevMode(false);
               }}
               className={BUTTON_SECONDARY}

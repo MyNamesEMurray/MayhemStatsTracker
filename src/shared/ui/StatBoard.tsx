@@ -1,8 +1,14 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PANEL } from "./primitives";
 import SortHeader, { type SortDir, type SortState } from "./SortHeader";
 import SortControl, { type SortOption } from "./SortControl";
-import { sortOptions, sortRows, type BoardColumn, type CardArea } from "./boardSort";
+import {
+  cacheRosterCells,
+  sortOptions,
+  sortRows,
+  type BoardColumn,
+  type CardArea,
+} from "./boardSort";
 
 // The tier list, once.
 //
@@ -31,11 +37,14 @@ const TH = "px-3 py-[9px] text-left text-[11px] font-medium uppercase tracking-[
 export default function StatBoard<Row, K extends string>({
   columns,
   rows,
+  visibleRows,
   rowKey,
   onRowClick,
+  isExpanded,
   sort,
   onSort,
   empty,
+  onReset,
   minWidth = 1000,
   sticky,
   fitsFrom = "lg",
@@ -47,11 +56,15 @@ export default function StatBoard<Row, K extends string>({
 }: {
   columns: BoardColumn<Row, K>[];
   rows: Row[];
+  // Keep a bounded roster mounted during text search so clearing it reuses the cells.
+  visibleRows?: ReadonlySet<Row>;
   rowKey: (row: Row) => string | number;
+  isExpanded?: (row: Row) => boolean;
   onRowClick?: (row: Row) => void;
   sort: SortState<K>;
   onSort: (key: K, naturalDir?: SortDir) => void;
   empty: ReactNode;
+  onReset?: () => void;
   // What the table needs before it is worth scrolling sideways instead of
   // squeezing. Under it the panel scrolls; under 700px the cards take over.
   minWidth?: number;
@@ -97,29 +110,54 @@ export default function StatBoard<Row, K extends string>({
     if (from && to && to.scrollLeft !== from.scrollLeft) to.scrollLeft = from.scrollLeft;
   };
 
+  // Searchable rosters stay mounted. Their rank changes while typing, but
+  // every other cell (including the icon and meter) depends only on its row.
+  const roster = visibleRows ? rows : null;
+  const displayColumns = useMemo(
+    () => (roster ? cacheRosterCells(roster, columns) : columns),
+    [columns, roster],
+  );
   const cells = (row: Row, i: number) =>
-    columns.map((c, ci) => (
+    displayColumns.map((c, ci) => (
       <td
         key={ci}
+        role="cell"
         // The card layout reads these two rather than counting columns. The
         // CSS it replaced keyed off nth-child, so inserting a column silently
         // relabelled every figure after it.
         data-area={c.area ?? "stat"}
         data-label={(c.area ?? "stat") === "stat" ? (c.cardLabel ?? c.label) : undefined}
-        className={`px-3 py-[9px] ${c.cellClass ?? ""} ${c.detail ? "board-detail" : ""} ${
+        className={`px-3 py-[9px] ${roster ? (c.width ?? "") : ""} ${c.cellClass ?? ""} ${c.detail ? "board-detail" : ""} ${
           c.align === "right" ? "min-[701px]:text-right" : ""
         }`}
       >
-        {c.render(row, i)}
+        {isExpanded && c.area === "name" ? (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className="text-lol-gold p-1"
+              aria-label={"Details for " + String(c.sortValue?.(row))}
+              aria-expanded={isExpanded(row)}
+              aria-controls={isExpanded(row) ? "augment-details-" + rowKey(row) : undefined}
+            >
+              {isExpanded(row) ? "▾" : "▸"}
+            </button>
+            {c.render(row, i)}
+          </div>
+        ) : (
+          c.render(row, i)
+        )}
       </td>
     ));
 
+  const noResults = (visibleRows?.size ?? rows.length) === 0;
+  const ranks = visibleRows && new Map(Array.from(visibleRows, (row, i) => [row, i]));
   const hasRank = columns.some((c) => c.area === "rank");
   const sortProps = { sort, onSort, thClass: TH };
 
   return (
     <>
-      {topScroll && overflowW > 0 && (
+      {topScroll && !noResults && overflowW > 0 && (
         <div
           ref={topRef}
           onScroll={() => follow(topRef.current, mainRef.current)}
@@ -149,19 +187,23 @@ export default function StatBoard<Row, K extends string>({
         }`}
       >
         <table
+          hidden={noResults && !pinnedRows?.length}
+          role="table"
+          data-roster={roster ? "" : undefined}
           data-sticky={sticky}
           data-fits={fitsFrom}
           className="stat-board table-fixed w-full border-collapse"
           style={{ minWidth: `${minWidth}px` }}
           data-rank={hasRank ? "yes" : "no"}
         >
-          <thead className="bg-lol-dark/50">
-            <tr>
+          <thead role="rowgroup" className="bg-lol-dark/50">
+            <tr role="row">
               {columns.map((c, i) =>
                 c.key == null ? (
                   <th
+                    role="columnheader"
                     key={i}
-                    className={`${TH} text-lol-text ${c.width ?? ""} ${
+                    className={`${TH} text-lol-text ${c.align === "right" ? "!text-right" : ""} ${c.width ?? ""} ${
                       c.detail ? "board-detail" : ""
                     }`}
                   >
@@ -199,7 +241,7 @@ export default function StatBoard<Row, K extends string>({
               </tr>
             ))}
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {pinnedRows?.map((row) => (
               <tr
                 key={`pincard-${rowKey(row)}`}
@@ -211,21 +253,36 @@ export default function StatBoard<Row, K extends string>({
             {rows.map((row, i) => (
               <Fragment key={rowKey(row)}>
                 <tr
+                  role="row"
+                  hidden={visibleRows && !visibleRows.has(row)}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                   className={`group border-t border-lol-border/50 transition-colors ${
                     onRowClick ? "hover:bg-lol-card-hover cursor-pointer" : ""
                   } ${rowClass?.(row) ?? ""}`}
                 >
-                  {cells(row, i)}
+                  {cells(row, ranks?.get(row) ?? i)}
                 </tr>
-                {renderAfterRow?.(row)}
+                {(!visibleRows || visibleRows.has(row)) && renderAfterRow?.(row)}
               </Fragment>
             ))}
           </tbody>
         </table>
-        {rows.length === 0 && <div className="py-8 text-center text-sm text-lol-text">{empty}</div>}
+        {noResults && (
+          <div className="py-8 px-4 text-center text-sm text-lol-text">
+            <div role="status">{empty}</div>
+            {onReset && (
+              <button
+                type="button"
+                className="mt-2 px-3 py-2 rounded-md bg-lol-dark text-lol-gold hover:text-lol-gold-light"
+                onClick={onReset}
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+        )}
       </div>
-      {footnote && <p className="text-xs text-lol-text/70">{footnote}</p>}
+      {!noResults && footnote && <p className="text-xs text-lol-text/70">{footnote}</p>}
     </>
   );
 }

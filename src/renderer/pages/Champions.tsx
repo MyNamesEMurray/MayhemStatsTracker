@@ -14,7 +14,7 @@ import SourceSwitch, { useStatsSource } from "../components/SourceSwitch";
 import { assignTiers, score } from "../../shared/score";
 import { useSort } from "../../shared/ui/SortHeader";
 import SearchField from "../../shared/ui/SearchField";
-import RoleFilter from "../../shared/ui/RoleFilter";
+import RoleFilter, { ROLES } from "../../shared/ui/RoleFilter";
 import { CHAMPIONS_FOOTNOTE } from "../../shared/ui/boardNotes";
 import { queueLabel } from "../components/QueueSelect";
 import StatBoard, { SortControl, sortOptions, sortRows } from "../../shared/ui/StatBoard";
@@ -103,16 +103,16 @@ export default function Champions() {
     [tiers, totalSlots, champData, wide],
   );
 
-  const sorted = useMemo(() => {
-    if (!data) return [];
-    const q = search.toLowerCase();
-    const filtered = data.filter(
+  const sorted = useMemo(() => (data ? sortRows(data, columns, sort) : []), [data, columns, sort]);
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const filtered = sorted.filter(
       (c) =>
         getChampionName(champData, c.champion_id).toLowerCase().includes(q) &&
         (!role || champData[c.champion_id]?.tags?.includes(role)),
     );
-    return sortRows(filtered, columns, sort);
-  }, [data, columns, search, role, sort, champData]);
+    return new Set(filtered);
+  }, [sorted, search, role, champData]);
   const hasRoles = Object.values(champData).some((c) => c.tags?.length);
 
   // A rejected fetch used to leave "Loading..." on screen forever, which is
@@ -142,9 +142,7 @@ export default function Champions() {
             the slice the numbers cover - so a game count reads as the patches
             in view for this queue rather than the size of the whole database */}
         <div className="flex items-baseline gap-3 flex-wrap">
-          <h1 className="text-[22px] font-extrabold text-lol-gold-light m-0">
-            Champions Tier List
-          </h1>
+          <h1 className="text-[22px] font-extrabold text-lol-gold-light m-0">Champion tier list</h1>
           <span className="text-xs text-lol-text">
             {queueLabel(queue)} · {label} · {totalGames.toLocaleString()} games
           </span>
@@ -167,9 +165,26 @@ export default function Champions() {
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs tabular-nums min-w-[6rem] text-lol-text">
-          {sorted.length} champion{sorted.length === 1 ? "" : "s"}
+          {visible.size} champion{visible.size === 1 ? "" : "s"}
         </span>
-        {hasRoles && <RoleFilter value={role} onChange={setRole} />}
+        {hasRoles && (
+          <>
+            <div className="max-[920px]:hidden">
+              <RoleFilter value={role} onChange={setRole} />
+            </div>
+            <select
+              className="select min-[921px]:hidden"
+              value={role ?? ""}
+              aria-label="Champion role"
+              onChange={(e) => setRole(e.target.value || null)}
+            >
+              <option value="">All roles</option>
+              {ROLES.map((r) => (
+                <option key={r}>{r}</option>
+              ))}
+            </select>
+          </>
+        )}
         {/* Only visible once the window is narrow enough to drop the header row */}
         <SortControl options={sortOptions(columns)} sort={sort} onSort={toggle} />
         <div className="ml-auto w-48">
@@ -180,6 +195,15 @@ export default function Champions() {
       <StatBoard
         columns={columns}
         rows={sorted}
+        visibleRows={visible}
+        onReset={
+          search || role
+            ? () => {
+                setSearch("");
+                setRole(null);
+              }
+            : undefined
+        }
         rowKey={(c) => c.champion_id}
         onRowClick={(c) => openChampion(c.champion_id)}
         sort={sort}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useRef, useCallback, useEffect, useState } from "react";
 import { Button } from "../../shared/ui/primitives";
 import { GlobeIcon, RefreshIcon, SwordsIcon, UsersIcon } from "../../shared/ui/icons";
 import Toggle from "./Toggle";
@@ -33,12 +33,24 @@ export default function OnboardingWizard() {
     await window.api.setUploadEnabled(next);
   }, [shareEnabled]);
 
+  const modal = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = modal.current;
+    if (!node) return;
+    node.showModal();
+    return () => node.close();
+  }, [visible]);
   if (!visible) return null;
 
   const last = step === STEPS - 1;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-lol-dark/85 backdrop-blur-sm">
+    <dialog
+      aria-label="Welcome to MayhemStats"
+      ref={modal}
+      onCancel={dismiss}
+      className="tracker-dialog fixed inset-0 z-50 flex items-center justify-center bg-lol-dark/85 backdrop-blur-sm"
+    >
       <div className="w-[520px] max-w-[calc(100vw-48px)] bg-lol-card border border-lol-border/60 rounded-xl p-7 shadow-[0_24px_60px_rgba(0,0,0,.5)]">
         {step === 0 && (
           <div className="text-center">
@@ -165,7 +177,7 @@ export default function OnboardingWizard() {
           )}
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 

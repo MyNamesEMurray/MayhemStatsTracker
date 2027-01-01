@@ -46,7 +46,7 @@ type SortKey =
 const CONFIDENCE_TONE = {
   High: "text-lol-win",
   Medium: "text-lol-gold",
-  Low: "text-lol-text/60",
+  Low: "text-lol-text",
 };
 
 function Confidence({ z, note }: { z: number; note: string }) {
@@ -55,7 +55,7 @@ function Confidence({ z, note }: { z: number; note: string }) {
   return (
     <span
       className={`font-semibold ${tone}`}
-      title={`${note}. Win rate change z = ${z.toFixed(2)}. Judged row by row: High is about 95% sure this one is not luck, Medium about 80%. With this many rows, a few High ones are still luck.`}
+      title={`${note}. Win rate change z = ${z.toFixed(2)}. Judged row by row: High and Medium describe evidence of a difference. Multiple comparisons can produce false positives.`}
     >
       {label}
     </span>
@@ -129,8 +129,8 @@ export default function CompareBoard({
   const [from, to] = normalizePair(fromParam, toParam);
   const [search, setSearch] = useState("");
   const [sureOnly, setSureOnly] = useState(false);
-  const [showThin, setShowThin] = useState(false);
-  const floor = showThin ? 1 : MIN_SAMPLE;
+  const [floor, setFloor] = useState(MIN_SAMPLE as number);
+  const showThin = floor === 1;
   const { sort, toggle } = useSort<SortKey>("dWin");
 
   const ready = sides?.from === from && sides.to === to ? sides : null;
@@ -224,6 +224,8 @@ export default function CompareBoard({
               type="button"
               onClick={() => togglePin(r.id)}
               aria-pressed={pinned.includes(r.id)}
+              aria-label={(pinned.includes(r.id) ? "Unpin " : "Pin ") + name(r.id)}
+              disabled={!pinned.includes(r.id) && pinned.length >= MAX_PINS}
               title={pinned.includes(r.id) ? "Unpin" : "Pin to the top of the table"}
               className={`shrink-0 p-0.5 rounded transition-colors ${
                 pinned.includes(r.id) ? "text-lol-gold" : "text-lol-text/40 hover:text-lol-gold"
@@ -335,6 +337,7 @@ export default function CompareBoard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [joined, search, sureOnly, floor, sort, columns]);
 
+  const thinCount = joined.rows.filter((r) => Math.min(r.gamesFrom, r.gamesTo) < floor).length;
   const { shown, pinnedRows } = splitPinned(ranked, joined.rows, pinned);
 
   const patchSelect = (which: "from" | "to", value: string) => (
@@ -361,7 +364,10 @@ export default function CompareBoard({
 
   const tab = (v: View, label: string) => (
     <button
+      aria-pressed={view === v}
       onClick={() => {
+        if (view === v) return;
+        setSearch("");
         onChange("view", v);
         // Champion ids and augment ids are different things
         onChange("pin", "");
@@ -379,7 +385,7 @@ export default function CompareBoard({
   return (
     <div className="space-y-4">
       <div className="flex items-baseline gap-3 mb-1.5 flex-wrap">
-        <h1 className="text-[22px] font-extrabold text-lol-gold-light m-0">Patch Comparison</h1>
+        <h1 className="text-[22px] font-extrabold text-lol-gold-light m-0">Patch comparison</h1>
         <span className="text-xs">
           {formatPatch(from)} to {formatPatch(to)}
         </span>
@@ -406,15 +412,18 @@ export default function CompareBoard({
             />
             High confidence only
           </label>
-          <label className="flex items-center gap-1.5 text-xs cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={showThin}
-              onChange={(e) => setShowThin(e.target.checked)}
-              className="checkbox"
-            />
-            Show under {MIN_SAMPLE} {view === "champions" ? "games" : "picks"}
-          </label>
+          <select
+            className="select"
+            aria-label="Minimum sample on both patches"
+            value={floor}
+            onChange={(e) => setFloor(Number(e.target.value))}
+          >
+            {[1, MIN_SAMPLE, 100].map((n) => (
+              <option key={n} value={n}>
+                {n === 1 ? "All samples" : n + "+ " + (view === "champions" ? "games" : "picks")}
+              </option>
+            ))}
+          </select>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2 max-[700px]:ml-0 max-[700px]:w-full">
           <SortControl options={sortOptions(columns)} sort={sort} onSort={toggle} />
@@ -456,6 +465,24 @@ export default function CompareBoard({
       )}
       {!error && from !== to && ready && (
         <div className="cmp-board">
+          <p className="text-xs mb-3">
+            Win rate change is in percentage points (pp). Low confidence means the difference may be
+            normal variation.{" "}
+            {thinCount > 0 && (
+              <button className="text-lol-gold" onClick={() => setFloor(1)}>
+                Include smaller samples ({thinCount})
+              </button>
+            )}
+          </p>
+          {pinned.length > 0 && (
+            <div role="status" className="text-xs mb-3">
+              {pinned.length} of {MAX_PINS} pinned
+              {pinned.length >= MAX_PINS && " · Unpin a row to add another."}{" "}
+              <button className="text-lol-gold ml-2" onClick={() => onChange("pin", "")}>
+                Clear pins
+              </button>
+            </div>
+          )}
           <StatBoard
             columns={columns}
             rows={shown}
@@ -467,10 +494,23 @@ export default function CompareBoard({
             sticky="page"
             fitsFrom="xl"
             topScroll
+            onReset={
+              !ranked.length && (search.trim() || sureOnly || floor !== MIN_SAMPLE)
+                ? () => {
+                    setSearch("");
+                    setSureOnly(false);
+                    setFloor(MIN_SAMPLE);
+                  }
+                : undefined
+            }
             empty={
-              showThin
-                ? "Nothing appears on both patches yet."
-                : `Nothing has ${MIN_SAMPLE}+ games on both patches yet.`
+              ranked.length > 0
+                ? "All matching results are pinned above."
+                : search.trim() || sureOnly
+                  ? `No ${view} match the current filters.`
+                  : showThin
+                    ? "Nothing appears on both patches yet."
+                    : `Nothing has ${floor}+ ${view === "champions" ? "games" : "picks"} on both patches yet.`
             }
           />
         </div>

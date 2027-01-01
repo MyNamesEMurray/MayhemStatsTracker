@@ -87,6 +87,7 @@ export default function Overview() {
     refetchDashboard();
   });
 
+  const maxDamage = Math.max(1, ...(recent?.matches.map((m) => m.total_damage_dealt) ?? []));
   const latestGameId = recent?.matches[0]?.game_id;
 
   useEffect(() => {
@@ -145,9 +146,10 @@ export default function Overview() {
   const wins = dashboard?.wins ?? 0;
   const losses = totalGames - wins;
   const winRate = totalGames > 0 ? ((wins / totalGames) * 100).toFixed(1) + "%" : "-";
-  const kda = dashboard
-    ? kdaRatio(dashboard.totalKills, dashboard.totalDeaths, dashboard.totalAssists)
-    : "-";
+  const kda =
+    dashboard && totalGames > 0
+      ? kdaRatio(dashboard.totalKills, dashboard.totalDeaths, dashboard.totalAssists)
+      : "-";
   const avg = (total: number) => (totalGames > 0 ? (total / totalGames).toFixed(1) : "0");
 
   // Ticks the minute counter below while the window stays open
@@ -201,7 +203,7 @@ export default function Overview() {
       </div>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-2 min-[880px]:grid-cols-4 gap-3">
+      <div className="overview-stats grid grid-cols-2 min-[880px]:grid-cols-4">
         <StatTile label="Games" value={totalGames} sub="all time" />
         <StatTile
           label="Win rate"
@@ -244,10 +246,21 @@ export default function Overview() {
                 : "No ARAM Mayhem games found yet. New games are recorded as you play."}
           </div>
         )}
+        {!!recent?.matches.length && (
+          <div className="overview-columns table-heading" aria-hidden="true">
+            <span>Champion</span>
+            <span>K / D / A</span>
+            <span className="recent-damage">Damage</span>
+            <span>Highlights</span>
+            <span className="recent-gear">Items</span>
+            <span className="text-right">Score</span>
+          </div>
+        )}
         {recent?.matches.map((m) => (
           <RecentMatchRow
             key={m.game_id}
             match={m}
+            maxDamage={maxDamage}
             champData={champData}
             onClick={() => navigate(`/matches?game=${m.game_id}`)}
           />
@@ -259,10 +272,12 @@ export default function Overview() {
 
 function RecentMatchRow({
   match: m,
+  maxDamage,
   champData,
   onClick,
 }: {
   match: MatchListItem;
+  maxDamage: number;
   champData: any;
   onClick: () => void;
 }) {
@@ -270,38 +285,56 @@ function RecentMatchRow({
   const isWin = !!m.win;
   const kda = kdaRatio(m.kills, m.deaths, m.assists);
   const edge = isRemake ? "border-l-white/25" : isWin ? "border-l-lol-win" : "border-l-lol-loss";
-  const metaLine = `${queueLabel(m.queue_id)} · ${Math.round(m.game_duration / 60)}m · ${formatDateTime(
-    m.game_creation,
-  )}`;
+  const matchInfo = `${queueLabel(m.queue_id)} · ${Math.round(m.game_duration / 60)}m`;
+  const playedAt = formatDateTime(m.game_creation);
 
   return (
     <button
       onClick={onClick}
-      className={`w-full flex items-center gap-3 pl-3 pr-4 py-2.5 border-t border-lol-border/50 border-l-[3px] ${edge} hover:bg-lol-card-hover transition-colors cursor-pointer text-left`}
+      className={`overview-match w-full flex items-center gap-3 pl-3 pr-4 py-[11px] border-t border-lol-border/50 border-l-[3px] ${edge} hover:bg-lol-card-hover transition-colors cursor-pointer text-left`}
     >
-      <ChampionIcon championId={m.champion_id} size={38} />
-      {/* 130px cut the line short at every window size, and what it cut was
-          always the end - when the game was played. Sized to fit that line and
-          allowed to grow with the window, with the full text on hover as a
-          backstop for the rare long form (a game from a previous year). */}
-      <div className="w-[clamp(245px,16vw,270px)] shrink-0">
-        <div className="text-[13px] font-semibold text-lol-text-bright truncate">
-          {getChampionName(champData, m.champion_id)}
-        </div>
-        <div className="text-[11px] text-lol-text truncate" title={metaLine}>
-          {metaLine}
+      <div className="flex items-center gap-3 min-w-0">
+        <ChampionIcon championId={m.champion_id} size={38} />
+        <div className="min-w-0">
+          <div className="text-sm font-semibold text-lol-text-bright truncate">
+            {getChampionName(champData, m.champion_id)}
+            <span
+              className={
+                "ml-2.5 text-[10px] uppercase " +
+                (isRemake ? "text-lol-text" : isWin ? "text-lol-win" : "text-lol-loss")
+              }
+            >
+              {isRemake ? "Remake" : isWin ? "Win" : "Loss"}
+            </span>
+          </div>
+          <div className="text-xs text-lol-text">
+            {matchInfo}
+            <span className="overview-date">{playedAt}</span>
+          </div>
         </div>
       </div>
-      <div className="w-[110px] shrink-0">
+      <div className="min-w-0">
         <div className="text-[13px] text-lol-text-bright">
           {formatKDA(m.kills, m.deaths, m.assists)}
         </div>
         <div className={`text-[11px] font-semibold ${kdaStringColor(kda)}`}>{kda} KDA</div>
       </div>
-      <div className="max-[680px]:hidden flex items-center gap-1">
+      <div
+        className="recent-damage text-xs text-lol-text-bright"
+        title="Damage to champions relative to the highest in recent matches"
+      >
+        {m.total_damage_dealt.toLocaleString()}
+        <div className="mt-1 h-1 rounded bg-lol-border">
+          <div
+            className="h-full rounded bg-[#7392af]"
+            style={{ width: (100 * m.total_damage_dealt) / maxDamage + "%" }}
+          />
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-1">
         {m.score_badge && !isRemake && (
           <span
-            className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+            className={`achievement ${
               m.score_badge === "MVP"
                 ? "bg-amber-400/20 text-amber-300"
                 : "bg-purple-500/20 text-purple-400"
@@ -317,12 +350,12 @@ function RecentMatchRow({
           pentas={m.penta_kills}
         />
       </div>
-      <div className="ml-auto max-[900px]:hidden flex gap-0.5 shrink-0">
+      <div className="recent-gear flex gap-1">
         {[m.item0, m.item1, m.item2, m.item3, m.item4, m.item5].map((itemId, i) => (
-          <ItemIcon key={i} itemId={itemId ?? 0} size={22} patch={m.game_version} />
+          <ItemIcon key={i} itemId={itemId ?? 0} size={26} patch={m.game_version} />
         ))}
       </div>
-      <div className="w-14 shrink-0 text-right min-[901px]:ml-0 ml-auto">
+      <div className="text-right whitespace-nowrap">
         {m.score != null && !isRemake ? (
           <>
             <span className={`text-[13px] font-bold ${scoreRampColor(m.score)}`}>

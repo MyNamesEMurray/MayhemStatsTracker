@@ -63,7 +63,7 @@ export function championColumns({
   totalSlots,
   name,
   href,
-  iconSize = 28,
+  iconSize = 36,
 }: {
   tiers: Map<number, Tier>;
   // Champion slots under the current filters. A champion's share of them is
@@ -101,16 +101,24 @@ export function championColumns({
               onClick={(e) => {
                 // The row's own click handler opens the champion; the anchor
                 // is here so the destination is real, not so it navigates
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+                  e.stopPropagation();
+                  return;
+                }
                 e.preventDefault();
               }}
               className="text-[13px] text-lol-text-bright group-hover:text-lol-gold transition-colors whitespace-nowrap"
             >
               {name(c.champion_id)}
+              <span className="compact-count">{formatWhole(c.games)} games</span>
             </a>
           ) : (
-            <span className="text-[13px] text-lol-text-bright group-hover:text-lol-gold transition-colors whitespace-nowrap">
+            <button
+              type="button"
+              className="text-[13px] text-lol-text-bright group-hover:text-lol-gold transition-colors whitespace-nowrap"
+            >
               {name(c.champion_id)}
-            </span>
+            </button>
           )}
         </div>
       ),
@@ -181,7 +189,7 @@ export function championColumns({
             </span>{" "}
             {/* The split shows here at every width, because the columns that
                 carry it separately are the first to drop out */}
-            <span className="text-[11px] text-lol-text">
+            <span className="combat-split text-[11px] text-lol-text">
               {per(c.kills, c.games).toFixed(1)} / {per(c.deaths, c.games).toFixed(1)} /{" "}
               {per(c.assists, c.games).toFixed(1)}
             </span>

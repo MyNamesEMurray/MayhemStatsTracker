@@ -94,7 +94,14 @@ export default function MatchHistory() {
   const [multikillFilter, setMultikillFilter] = useState<MultikillType[]>([]);
   const [sort, setSort] = useState<MatchSort | undefined>(undefined);
   const [sortDir, setSortDir] = useState<MatchSortDir>("desc");
-  const { matches, loading, hasMore, loadMore, reload } = useMatches({
+  const {
+    matches,
+    loading,
+    hasMore,
+    loadMore,
+    reload,
+    error: historyError,
+  } = useMatches({
     championId: championFilter,
     patches,
     queue: queueFilter,
@@ -131,7 +138,7 @@ export default function MatchHistory() {
   const lcuStatus = useLcuStatus();
   const backfill = useBackfill();
   // One listener for the page rather than one per row
-  const wide = useMediaQuery("(min-width: 1500px)");
+  const wide = useMediaQuery("(min-width: 1720px)");
   const [searchParams, setSearchParams] = useSearchParams();
 
   useEffect(() => {
@@ -194,20 +201,25 @@ export default function MatchHistory() {
     [filterOptions.champions, champData],
   );
 
+  const detailRequest = useRef(0);
   const toggleExpand = useCallback(
     async (gameId: number) => {
+      const request = ++detailRequest.current;
       if (expandedId === gameId) {
         setExpandedId(null);
         setDetail(null);
         return;
       }
+      setDetail(null);
       setExpandedId(gameId);
       setDetailLoading(true);
       try {
         const d = await window.api.getMatchDetail(gameId);
-        setDetail(d);
+        if (request === detailRequest.current) setDetail(d);
+      } catch {
+        if (request === detailRequest.current) setDetail(null);
       } finally {
-        setDetailLoading(false);
+        if (request === detailRequest.current) setDetailLoading(false);
       }
     },
     [expandedId],
@@ -264,6 +276,7 @@ export default function MatchHistory() {
           />
           <StatTile
             label="Avg KDA"
+            valueClassName="text-lol-text-bright max-[930px]:!text-base max-[930px]:!whitespace-normal"
             value={`${avgKills} / ${avgDeaths} / ${avgAssists}`}
             sub={`${kdaRatio(dashboard.totalKills, dashboard.totalDeaths, dashboard.totalAssists)} KDA · ${dashboard.totalKills} / ${dashboard.totalDeaths} / ${dashboard.totalAssists} total`}
           />
@@ -332,9 +345,9 @@ export default function MatchHistory() {
         </div>
       )}
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap gap-3 items-center justify-between">
         <h1 className="text-xl font-bold text-lol-text-bright">Matches</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             value={championFilter ?? ""}
             onChange={(e) =>
@@ -372,6 +385,7 @@ export default function MatchHistory() {
           )}
           <div className="flex items-center gap-1">
             <select
+              aria-label="Sort matches by"
               value={sort ?? ""}
               onChange={(e) => {
                 setSort(e.target.value === "" ? undefined : (e.target.value as MatchSort));
@@ -379,7 +393,7 @@ export default function MatchHistory() {
               }}
               className={SELECT_SMALL}
             >
-              <option value="">Sort</option>
+              <option value="">Date</option>
               {SORT_OPTIONS.map(({ value, label }) => (
                 <option key={value} value={value}>
                   {label}
@@ -410,7 +424,20 @@ export default function MatchHistory() {
         </div>
       </div>
 
-      {matches.length === 0 && !loading && (
+      {historyError && (
+        <div role="alert">
+          Could not load matches.{" "}
+          <button className="text-lol-gold" onClick={reload}>
+            Retry
+          </button>
+        </div>
+      )}
+      {loading && matches.length === 0 && (
+        <div role="status" className="table-loading">
+          Loading matches…
+        </div>
+      )}
+      {!historyError && matches.length === 0 && !loading && (
         <div className={`${PANEL} p-8 text-center text-lol-text`}>
           {championFilter !== undefined ||
           patches !== undefined ||
@@ -432,6 +459,7 @@ export default function MatchHistory() {
             detail={expandedId === m.game_id ? detail : null}
             detailLoading={expandedId === m.game_id && detailLoading}
             puuids={puuids}
+            onFavorite={() => handleToggleFavorite(m)}
             onToggle={() => toggleExpand(m.game_id)}
             onContextMenu={(e) => {
               e.preventDefault();
@@ -522,6 +550,7 @@ interface GameRowProps {
   detail: MatchDetail | null;
   detailLoading: boolean;
   puuids: string[] | null;
+  onFavorite: () => void;
   onToggle: () => void;
   onContextMenu: (e: React.MouseEvent) => void;
 }
@@ -558,6 +587,7 @@ function GameRow({
   detail,
   detailLoading,
   puuids,
+  onFavorite,
   onToggle,
   onContextMenu,
 }: GameRowProps) {
@@ -585,11 +615,21 @@ function GameRow({
       : "from-lol-loss/[0.09]";
 
   return (
-    <div>
+    <div className="relative">
       <button
+        type="button"
+        onClick={onFavorite}
+        aria-pressed={isFavorite}
+        aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
+        className="absolute top-2 left-1 z-10 px-1.5 text-lg text-lol-gold"
+      >
+        {isFavorite ? "★" : "☆"}
+      </button>
+      <button
+        aria-expanded={expanded}
         onClick={onToggle}
         onContextMenu={onContextMenu}
-        className={`relative overflow-hidden w-full flex items-center gap-[clamp(0.75rem,0.85vw,1.75rem)] pl-4 pr-3 py-2.5 border border-lol-border/60 bg-lol-card hover:bg-lol-card-hover transition-colors text-left ${
+        className={`history-game relative overflow-hidden w-full flex items-center gap-[clamp(0.75rem,0.85vw,1.75rem)] pl-4 pr-3 py-2.5 border border-lol-border/60 bg-lol-card hover:bg-lol-card-hover transition-colors text-left ${
           expanded ? "rounded-t-lg" : "rounded-lg"
         }`}
       >
@@ -693,7 +733,7 @@ function GameRow({
         </div>
         {/* Wide enough for a date and clock time now that this shows when the
             game was played rather than its age, and it grows with the window */}
-        <div className="text-xs text-lol-text text-right shrink-0 w-[clamp(96px,7vw,136px)] whitespace-nowrap">
+        <div className="text-xs text-lol-text text-right shrink-0 w-[144px] text-balance">
           <div>{formatDuration(match.game_duration)}</div>
           <div>{formatDateTime(match.game_creation)}</div>
         </div>
@@ -702,10 +742,14 @@ function GameRow({
       {expanded && (
         <div className="mb-1 bg-lol-dark/30 rounded-b-lg border border-t-0 border-lol-border/60 p-3">
           {detailLoading ? (
-            <div className="text-sm text-lol-text text-center py-4">Loading...</div>
+            <div role="status" className="table-loading">
+              Loading match…
+            </div>
           ) : detail ? (
             <MatchScoreboard detail={detail} champData={champData} puuids={puuids} />
-          ) : null}
+          ) : (
+            <p role="status">Match details unavailable. Close and reopen to retry.</p>
+          )}
         </div>
       )}
     </div>

@@ -81,3 +81,10 @@ describe("the call builder", () => {
     }
   });
 });
+
+it("distinguishes unknown preview counts from confirmed single pages", () => {
+  assert.equal(builder.previewTotal(null), null);
+  assert.equal(builder.previewTotal("0-4/*"), null);
+  assert.equal(builder.previewTotal("*/0"), 0);
+  assert.equal(builder.previewTotal("0-4/1001"), 1001);
+});

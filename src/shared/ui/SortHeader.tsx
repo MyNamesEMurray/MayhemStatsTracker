@@ -34,9 +34,7 @@ export default function SortHeader<K extends string>({
   // Tables with their own header metrics (the champion page's narrow panels)
   // pass their own base classes
   thClass?: string;
-  // For columns too narrow to hold a reserved arrow slot. The champion page's
-  // panels give Score 44px on a phone, and holding space for an arrow there
-  // pushed the neighbouring headers out of their cells.
+  // Compact panels constrain the label while keeping the chevron visible.
   compact?: boolean;
   // Right-align the label and arrow over right-aligned figures
   align?: "right";
@@ -44,6 +42,7 @@ export default function SortHeader<K extends string>({
   const active = sort.key === field;
   return (
     <th
+      role="columnheader"
       // Screen readers announce the sort state from the header itself
       aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
       className={`${thClass} ${active ? "text-lol-gold" : "text-lol-text"} ${className ?? ""} ${align === "right" ? "!text-right" : ""}`}
@@ -54,27 +53,32 @@ export default function SortHeader<K extends string>({
       <button
         type="button"
         onClick={() => onSort(field, naturalDir)}
-        className={`flex items-center gap-1 w-full ${align === "right" ? "justify-end text-right" : "text-left"} uppercase tracking-[.08em] cursor-pointer ${
+        className={`flex items-center gap-1 w-full ${align === "right" ? "flex-row-reverse text-right" : "text-left"} cursor-pointer ${
           compact ? "min-w-0 overflow-hidden" : "whitespace-nowrap"
         } ${active ? "text-lol-gold" : "hover:text-lol-gold"}`}
       >
         <span className={compact ? "truncate" : ""}>{label}</span>
-        {/* Wide columns hold the arrow's space whether or not it shows, so a
-            header doesn't jump sideways as you click along the row. Narrow
-            ones can't afford it and only draw the arrow when it means
-            something. */}
-        {compact ? (
-          active && (
-            <span aria-hidden="true" className="text-[9px] shrink-0">
-              {sort.dir === "asc" ? "▲" : "▼"}
-            </span>
-          )
-        ) : (
-          <span aria-hidden="true" className={active ? "" : "opacity-0"}>
-            {active && sort.dir === "asc" ? "▲" : "▼"}
-          </span>
-        )}
+        {active && <SortChevron dir={sort.dir} />}
       </button>
     </th>
+  );
+}
+
+export function SortChevron({ dir, size = 10 }: { dir: SortDir; size?: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 12 12"
+      className="shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={dir === "desc" ? "M2 4 L6 8 L10 4" : "M2 8 L6 4 L10 8"} />
+    </svg>
   );
 }

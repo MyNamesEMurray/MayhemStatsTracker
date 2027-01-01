@@ -21,3 +21,573 @@ html {
     zoom: 1.5;
   }
 }
+
+[data-site-header] {
+  background: var(--color-lol-title-bar);
+}
+[data-site-header] > div {
+  min-height: 54px;
+}
+[data-site-header] a[href="/download/"],
+.column-switch {
+  background: #211e19;
+  color: #e1b765;
+  border: 1px solid #6b562d;
+  border-radius: 6px;
+  font-weight: 600;
+}
+[data-site-header] a[href="/download/"]:hover,
+.column-switch:hover {
+  background: #342b1d;
+}
+.ranking-title {
+  display: flex;
+  align-items: baseline;
+  gap: 15px;
+  margin-bottom: 19px;
+  flex-wrap: wrap;
+}
+.ranking-title h1,
+.champion-summary h1 {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-size: 25px;
+  line-height: 1.2;
+}
+.ranking-title > span {
+  font-size: 13px;
+}
+.ranking-title a {
+  color: var(--color-lol-text);
+}
+.ranking-title a:hover {
+  color: var(--color-lol-gold);
+}
+.board-controls button {
+  min-height: 32px;
+  border-radius: 6px;
+}
+.column-switch,
+.best-filter button {
+  padding: 7px 12px;
+  font-size: 13px;
+}
+.best-filter button {
+  border: 1px solid var(--color-lol-border);
+  border-radius: 6px;
+}
+.best-filter button[aria-pressed="true"] {
+  color: var(--color-lol-gold);
+  border-color: currentColor;
+}
+.compact-count,
+.compact .combat-split,
+.best-filter {
+  display: none;
+}
+.compact .stat-board :is(th, td):last-child {
+  width: 90px;
+}
+@media (min-width: 701px) {
+  .core-items {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 17px 6px;
+    justify-items: center;
+  }
+  .full .stat-board :is(th, td):nth-child(5) {
+    width: 15%;
+  }
+  .full .stat-board th,
+  .full .stat-board td {
+    padding-inline: 10px;
+  }
+}
+@media (min-width: 1500px) {
+  .full .stat-board .combat-split {
+    display: none;
+  }
+  .full .stat-board :is(th, td).board-detail {
+    padding-inline: 6px;
+  }
+  .full .stat-board :is(th, td):nth-last-child(3) {
+    width: 76px;
+  }
+  .full .stat-board :is(th, td):nth-child(2) {
+    width: 20%;
+  }
+}
+.detail-tabs,
+.best-filter {
+  gap: 22px;
+  border-bottom: 1px solid var(--color-lol-border);
+}
+.detail-tabs {
+  display: flex;
+  overflow: auto;
+}
+.detail-tabs button {
+  padding: 11px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.detail-tabs [aria-pressed="true"] {
+  color: var(--color-lol-gold);
+  box-shadow: inset 0 -2px;
+}
+.detail-lists {
+  max-width: 960px;
+}
+
+@media (max-width: 700px) {
+  html {
+    scrollbar-gutter: auto;
+  }
+  [data-site-header] > div {
+    padding-inline: 16px;
+    gap: 0 8px;
+  }
+  [data-site-header] + div {
+    padding: 18px 14px;
+  }
+  [data-site-header] nav {
+    display: flex;
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    gap: 0;
+  }
+  [data-site-header] nav > * {
+    font-size: clamp(10px, 3vw, 13px);
+    padding: 0 1px;
+    height: 38px;
+  }
+  [data-site-header] .patch-controls:has(select:only-child) {
+    width: 86px;
+    margin-left: auto;
+    order: 1;
+    padding: 0;
+  }
+  .patch-controls select:only-child {
+    width: 86px;
+    font-size: 12px;
+  }
+
+  [data-site-header] a[href="/download/"] {
+    order: 2;
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+  [data-site-header] > div:has(select:only-child) a[href="/download/"] {
+    margin-left: 0;
+  }
+  .patch-controls:has(select:not(:only-child)) {
+    order: 4;
+    padding-block: 8px;
+  }
+  .patch-controls > div {
+    width: 100%;
+  }
+  .ranking-title {
+    display: block;
+    margin-bottom: 15px;
+  }
+  .ranking-title > span {
+    display: block;
+    font-size: 12px;
+    margin-top: 4px;
+  }
+  .rankings .board-controls > span {
+    display: none;
+  }
+  .board-controls {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .board-controls .search-box {
+    order: -1;
+    width: 100%;
+    min-width: 0;
+  }
+  .board-controls select {
+    max-width: 130px;
+  }
+  .board-controls .sort-mobile {
+    min-width: 0;
+  }
+  .column-switch {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .compact .stat-board tbody tr {
+    grid-template-columns: 24px minmax(0, 1fr) 34px 46px 60px;
+    grid-template-areas: "rank name tier score bar";
+    gap: 4px;
+    padding: 10px 8px;
+  }
+  .compact .stat-board tbody td[data-label],
+  .compact [data-area="none"] {
+    display: none;
+  }
+  .compact .stat-board .compact-count {
+    display: block;
+    color: var(--color-lol-text);
+    font-size: 11px;
+    font-weight: 500;
+    margin-top: 3px;
+  }
+  .compact .stat-board td[data-area="name"] > div {
+    gap: 6px;
+  }
+  .compact .stat-board td[data-area="name"] a {
+    font-size: 13px;
+  }
+  .compact .stat-board thead {
+    display: block;
+    width: 100%;
+  }
+  .compact .stat-board thead tr {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) 34px 46px 60px;
+    gap: 4px;
+    padding: 0 8px;
+    align-items: center;
+  }
+  /* The grid gaps expose the row. Keep one background and use the first result's divider. */
+  .compact .stat-board[data-sticky] thead th {
+    background: transparent;
+    box-shadow: none;
+  }
+  .compact .stat-board thead th,
+  .compact .stat-board thead th:last-child {
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    height: var(--table-heading-height);
+  }
+  .compact .stat-board th:first-child {
+    display: flex;
+    align-items: center;
+  }
+  .compact .stat-board th:nth-child(n + 6) {
+    display: none;
+  }
+  .compact .stat-board th:nth-child(5) button,
+  .detail-lists th:last-child button {
+    flex-direction: row-reverse;
+  }
+  .champion-summary > div {
+    gap: 10px;
+  }
+  .champion-summary p {
+    font-size: 12px;
+  }
+  .champion-summary .herobar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .champion-summary .herobar > div {
+    flex: 1;
+  }
+  .champion-summary .herobar p {
+    margin: 0;
+  }
+  .core-items > div {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .best-filter {
+    display: flex;
+    gap: 7px;
+    border: 0;
+    margin-bottom: 16px;
+  }
+  .best-filter button {
+    flex: 1;
+    padding: 8px 4px;
+  }
+  .core-items {
+    gap: 5px;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .core-items img {
+    max-width: 100%;
+    height: auto;
+  }
+  .detail-tabs {
+    gap: 16px;
+  }
+  .detail-tabs button {
+    font-size: clamp(11px, 3.25vw, 14px);
+  }
+}
+@media (max-width: 360px) {
+  .compact .stat-board td[data-area="name"] img {
+    display: none;
+  }
+}
+
+@media (min-width: 1100px) {
+  .compact .stat-board :is(th, td):nth-child(5) {
+    width: 22%;
+  }
+  .compact .stat-board :is(th, td):nth-child(3),
+  .compact .stat-board :is(th, td):nth-child(4),
+  .compact .stat-board :is(th, td):nth-child(n + 6) {
+    width: 10%;
+  }
+}
+@media (max-width: 700px) {
+  .full .stat-board tbody tr {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-areas: "rank name name score" "tier bar bar bar";
+  }
+  .full .stat-board td[data-label="KDA"] {
+    grid-column: span 2;
+  }
+  .full .combat-split {
+    display: block;
+    font-size: 10px;
+  }
+  .compact .stat-board td[data-area="name"] a {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .rankings > div[aria-hidden="true"] {
+    display: none;
+  }
+}
+
+@media (max-width: 375px) {
+  [data-site-header] > div {
+    padding-inline: 9px;
+    column-gap: 5px;
+  }
+  [data-site-header] > div > a:first-child {
+    font-size: 14px;
+    gap: 4px;
+  }
+  [data-site-header] a[href="/download/"] {
+    padding: 6px;
+  }
+}
+
+/* Keep the picker on the first line when the links need a separate row. */
+@media (min-width: 701px) and (max-width: 1080px) {
+  [data-site-header] > div {
+    gap: 0 14px;
+  }
+  [data-site-header] nav {
+    order: 3;
+    width: 100%;
+    height: 40px;
+  }
+  [data-site-header] .patch-controls {
+    width: auto;
+    margin-left: auto;
+    padding: 8px 0;
+    order: 1;
+  }
+  [data-site-header] .patch-controls select.select-flex {
+    max-width: 98px;
+  }
+  [data-site-header] a[href="/download/"] {
+    order: 2;
+  }
+  [data-site-header] > div:has(.patch-controls) a[href="/download/"] {
+    margin-left: 0;
+  }
+}
+@media (min-width: 701px) and (max-width: 980px) {
+  .core-items {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .champion-summary > div > div:first-of-type {
+    flex: 1;
+  }
+  .champion-summary h1 {
+    overflow-wrap: anywhere;
+  }
+  .champion-summary h1 + span {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .compact .win-meter {
+    flex-direction: column-reverse;
+    gap: 5px;
+    align-items: flex-end;
+  }
+  .compact .win-meter .win-track {
+    flex: none;
+    width: 100%;
+    height: 4px;
+  }
+  .compact .win-meter > span {
+    width: auto;
+  }
+  .compact .win-meter > span > span[aria-hidden="true"] {
+    display: none;
+  }
+}
+@media (min-width: 701px) and (max-width: 1499px) {
+  .full .combat-split {
+    display: block;
+    font-size: 10px;
+  }
+  .full .stat-board :is(th, td):nth-last-child(3) {
+    width: 120px;
+  }
+}
+
+.purchase-sequence {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.purchase-sequence > div {
+  flex: 1;
+  min-width: 28px;
+  justify-content: center;
+  position: relative;
+}
+.purchase-sequence img {
+  max-width: 100%;
+  height: auto;
+}
+.path-arrow {
+  position: absolute;
+  right: 100%;
+  top: 8px;
+  font-size: 11px;
+  color: var(--color-lol-text);
+}
+.path-count {
+  white-space: nowrap;
+}
+@media (max-width: 1250px) and (min-width: 981px), (max-width: 570px) {
+  .path-count {
+    display: none;
+  }
+  .path-arrow {
+    display: none;
+  }
+}
+
+.path-count {
+  text-align: center;
+}
+.purchase-sequence > div {
+  min-width: 0;
+}
+.purchase-sequence > div span:first-child {
+  max-width: 100%;
+}
+@media (min-width: 981px) and (max-width: 1370px) {
+  .path-arrow {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .detail-lists table th:nth-child(2) {
+    width: 59px;
+  }
+  .detail-lists table th:nth-child(3) {
+    width: 53px;
+  }
+  .detail-lists table th:nth-child(4) {
+    width: 68px;
+  }
+  .detail-lists table td:first-child span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+  }
+  .detail-lists table :is(td, th) {
+    padding-inline: 4px;
+  }
+  .stat-board .board-expansion td a + span {
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 639px) {
+  .detail-lists .win-meter {
+    justify-content: flex-end;
+  }
+  .detail-lists .win-meter > span > span[aria-hidden="true"] {
+    display: none;
+  }
+  .detail-lists .win-meter > span {
+    width: auto;
+  }
+}
+@media (max-width: 360px) {
+  .ranking-title > span {
+    text-wrap: balance;
+  }
+}
+
+/* A native table reflows every cell when hidden rows return. Keep the
+   semantic table and share the column widths between independent rows.
+   The browser can then defer layout and paint outside the viewport. */
+@media (min-width: 701px) {
+  .stat-board[data-roster],
+  .stat-board[data-roster] :is(thead, tbody),
+  .stat-board[data-roster] .board-expansion,
+  .stat-board[data-roster] .board-expansion > td {
+    display: block;
+    height: auto;
+  }
+  .stat-board[data-roster] tr:not(.board-expansion) {
+    display: flex;
+    align-items: center;
+  }
+  .stat-board[data-roster] th:not([aria-sort]) {
+    line-height: var(--table-heading-height);
+  }
+  .stat-board[data-roster] tr:not(.board-expansion) > :is(td, th) {
+    flex: none;
+    min-width: 0;
+  }
+  .stat-board[data-roster][data-rank="yes"] thead th:nth-child(2),
+  .stat-board[data-roster][data-rank="no"] thead th:first-child,
+  .stat-board[data-roster] tbody tr:not(.board-expansion) > td[data-area="name"] {
+    flex: 1;
+  }
+  .stat-board[data-roster] tbody tr:not(.board-expansion),
+  .stat-board[data-roster] tbody td:not([colspan]) {
+    height: auto;
+  }
+  .stat-board[data-roster] tbody tr:not(.board-expansion) {
+    min-height: 50px;
+    content-visibility: auto;
+    contain-intrinsic-height: auto 49px;
+  }
+}
+
+@media (pointer: coarse) {
+  input.input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 700px) {
+  .stat-board[data-roster] tbody tr:not(.board-expansion) {
+    content-visibility: auto;
+    contain-intrinsic-height: auto 63px;
+  }
+  .full .stat-board[data-roster] tbody tr:not(.board-expansion) {
+    contain-intrinsic-height: auto 174px;
+  }
+  .stat-board[data-roster][data-rank="no"] tbody tr:not(.board-expansion) {
+    contain-intrinsic-height: auto 119px;
+  }
+}

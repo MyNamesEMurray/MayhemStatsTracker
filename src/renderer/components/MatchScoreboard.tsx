@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { MatchDetail, ParsedParticipant } from "../lib/types";
 import { parseParticipants, groupByTeam } from "../lib/participants";
 import { getChampionName } from "../hooks/useChampions";
@@ -18,6 +18,7 @@ export default function MatchScoreboard({
   champData: any;
   puuids: string[] | null;
 }) {
+  const [section, setSection] = useState("Scoreboard");
   const participants = useMemo(
     () => (detail.raw ? parseParticipants(detail.raw, puuids) : []),
     [detail, puuids],
@@ -51,18 +52,63 @@ export default function MatchScoreboard({
 
   return (
     <div className="space-y-3.5">
-      {Array.from(teams.entries()).map(([teamId, players]) => (
-        <TeamScoreboard
-          key={teamId}
-          teamId={teamId}
-          players={players}
-          maxStats={gameMaxStats}
-          champData={champData}
-          scores={scores}
-          patch={detail.game.game_version}
-        />
-      ))}
-      {(detail.itemEvents?.length ?? 0) > 0 && (
+      <div className="flex justify-between items-center flex-wrap gap-3">
+        <div className="section-switch">
+          {["Scoreboard", "Augments", "Build path"].map((name) => (
+            <button key={name} aria-pressed={section === name} onClick={() => setSection(name)}>
+              {name}
+            </button>
+          ))}
+        </div>
+        {section === "Scoreboard" && (
+          <p className="text-xs">Damage to champions · Same scale for both teams</p>
+        )}
+      </div>
+      {section === "Scoreboard" &&
+        Array.from(teams.entries()).map(([teamId, players]) => (
+          <TeamScoreboard
+            key={teamId}
+            teamId={teamId}
+            players={players}
+            maxStats={gameMaxStats}
+            champData={champData}
+            scores={scores}
+            patch={detail.game.game_version}
+          />
+        ))}
+      {section === "Augments" && (
+        <div className="rounded-lg bg-lol-card divide-y divide-lol-border">
+          {participants.map((p) => (
+            <div key={p.participantId} className="flex gap-3 items-center p-3">
+              <ChampionIcon championId={p.championId} size={30} />
+              <div
+                className={
+                  "w-32 shrink-0 truncate text-xs " +
+                  (p.isSelf ? "text-lol-gold" : "text-lol-text-bright")
+                }
+              >
+                {p.summonerName}
+              </div>
+              <div className="flex gap-4 flex-wrap">
+                {p.augments.length ? (
+                  p.augments.map((id, index) => (
+                    <AugmentIcon key={index} augmentId={id} size={24} showName />
+                  ))
+                ) : (
+                  <span className="text-xs">No augments recorded</span>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {section === "Build path" && !detail.itemEvents?.length && (
+        <p className="text-sm py-3">
+          No purchase timeline recorded. Enable “Watch games while you play” in Settings for future
+          matches.
+        </p>
+      )}
+      {section === "Build path" && (detail.itemEvents?.length ?? 0) > 0 && (
         <BuildOrders
           events={detail.itemEvents!}
           participants={participants}
@@ -169,12 +215,13 @@ function TeamScoreboard({
         className={`px-3 py-[7px] border-b border-lol-border/60 ${isWin ? "bg-lol-win/[0.08]" : "bg-lol-loss/[0.08]"}`}
       >
         <span className={`text-xs font-bold ${isWin ? "text-lol-win" : "text-lol-loss"}`}>
-          Team {teamId === 100 ? "1" : "2"} - {isWin ? "Victory" : "Defeat"}
+          {players.some((p) => p.isSelf) ? "Your team" : "Team " + (teamId === 100 ? "1" : "2")} ·{" "}
+          {isWin ? "Victory" : "Defeat"} · {players.reduce((sum, p) => sum + p.kills, 0)} kills
         </span>
       </div>
 
       {/* Column headers */}
-      <div className="scoreboard-grid px-3 py-1.5 border-b border-lol-border/50 text-[10px] text-lol-text uppercase tracking-[0.08em]">
+      <div className="scoreboard-grid table-heading px-3 border-b border-lol-border/50">
         <span></span>
         <span>Player</span>
         <span className="text-center">Score</span>
@@ -202,15 +249,16 @@ function TeamScoreboard({
   );
 }
 
-// 14px compare bar: translucent fill on a neutral track, value inset right
 function ScoreboardBar({ value, max, color }: { value: number; max: number; color: string }) {
-  const pct = max > 0 ? Math.round((value / max) * 100) : 0;
   return (
-    <div className="h-3.5 bg-white/[0.06] rounded overflow-hidden relative">
-      <div className={`h-full rounded ${color}`} style={{ width: `${pct}%` }} />
-      <span className="absolute inset-0 flex items-center justify-end pr-[5px] text-[10px] font-medium text-white/90 leading-none">
-        {value >= 1000 ? `${(value / 1000).toFixed(1)}k` : value}
-      </span>
+    <div className="text-xs tabular-nums text-lol-text-bright">
+      {value.toLocaleString()}
+      <div className="mt-1 h-1 rounded bg-lol-border">
+        <div
+          className={color + " h-full rounded"}
+          style={{ width: Math.min(100, (value / max) * 100) + "%" }}
+        />
+      </div>
     </div>
   );
 }
@@ -233,7 +281,7 @@ function PlayerRow({
   return (
     <div
       className={`scoreboard-grid px-3 py-[7px] border-b border-lol-border/30 last:border-b-0 ${
-        p.isSelf ? "border-l-2 border-l-lol-gold bg-lol-gold/5" : ""
+        p.isSelf ? "shadow-[inset_2px_0_var(--color-lol-gold)] bg-lol-gold/5" : ""
       }`}
     >
       {/* Champion */}
@@ -242,12 +290,14 @@ function PlayerRow({
       {/* Player name */}
       <div className="min-w-0">
         <div
+          title={p.summonerName}
           className={`text-xs truncate ${p.isSelf ? "text-lol-gold font-semibold" : "text-lol-text-bright"}`}
         >
           {p.summonerName}
         </div>
         <div className="text-[10px] text-lol-text truncate">
           {getChampionName(champData, p.championId)}
+          {p.isSelf && <span className="ml-2 text-lol-gold font-bold">YOU</span>}
         </div>
       </div>
 
@@ -283,7 +333,7 @@ function PlayerRow({
       <ScoreboardBar
         value={p.totalDamageDealtToChampions}
         max={maxStats.dmg}
-        color="bg-red-400/50"
+        color={p.isSelf ? "bg-lol-gold" : "bg-[#7392af]"}
       />
 
       {/* Damage taken */}
@@ -312,7 +362,7 @@ function PlayerRow({
       </div>
 
       {/* Augments */}
-      <div className="flex flex-wrap gap-0.5">
+      <div className="grid grid-cols-[repeat(auto-fill,20px)] gap-0.5">
         {p.augments.map((augId, i) => (
           <AugmentIcon key={i} augmentId={augId} size={20} />
         ))}

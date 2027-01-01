@@ -23,13 +23,15 @@
 @theme {
   --color-lol-dark: #0b0e14;
   --color-lol-card: #141924;
+  --color-lol-table-header: #1c2432;
+  --color-lol-heading: #bcc8db;
   --color-lol-card-hover: #1b2130;
-  --color-lol-border: #242c3d;
-  --color-lol-gold: #c89b3c;
+  --color-lol-border: #293141;
+  --color-lol-gold: #d5aa55;
   --color-lol-gold-light: #f0e6d2;
   --color-lol-win: #3ecf8e;
   --color-lol-loss: #e5636e;
-  --color-lol-text: #94a0b8;
+  --color-lol-text: #a0abc1;
   --color-lol-text-bright: #e8ecf4;
   /* Window chrome (title bar + tab row). App-only, but a token costs nothing
      and the palette is easier to read in one place. */
@@ -38,7 +40,6 @@
 
 body {
   background-color: var(--color-lol-dark);
-  background-image: radial-gradient(1100px 700px at 15% -10%, #151c2c 0%, transparent 60%);
   background-attachment: fixed;
   color: var(--color-lol-text);
   font-family:
@@ -105,7 +106,7 @@ body {
   }
 
   .input::placeholder {
-    color: color-mix(in srgb, var(--color-lol-text) 50%, transparent);
+    color: #8c9bb2;
   }
 
   .select:focus,
@@ -269,11 +270,10 @@ body {
   .stat-board td[data-label]::before {
     content: attr(data-label);
     display: block;
-    font-size: 9px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-lol-text);
-    font-weight: 500;
+    font-size: 10.5px;
+    letter-spacing: normal;
+    color: var(--color-lol-heading);
+    font-weight: 600;
   }
   /* An expanded row's contents span the card rather than joining its grid */
   .stat-board tbody tr.board-expansion {
@@ -315,7 +315,7 @@ body {
   z-index: 2;
 }
 .stat-board[data-sticky] thead th {
-  background: var(--color-lol-card);
+  background: var(--color-lol-table-header);
   box-shadow: inset 0 -1px var(--color-lol-border);
 }
 /* The frozen header is a flat band over a rounded panel; matching the panel's
@@ -395,8 +395,12 @@ body {
   .cmp-board .stat-board thead td:nth-child(2) {
     background: var(--pin-bg);
   }
+  .cmp-board .stat-board tbody tr:hover td:nth-child(2) {
+    background: var(--color-lol-card-hover);
+  }
   /* The corner cell is pinned on both axes, so it sits above both */
   .cmp-board .stat-board thead th:nth-child(2) {
+    background: var(--color-lol-table-header);
     z-index: 3;
   }
 }
@@ -412,4 +416,248 @@ body {
   .stat-board[data-sticky="page"][data-fits="xl"] thead {
     top: 0;
   }
+}
+
+body {
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-lol-card.rounded-xl {
+  border-radius: 8px;
+  border-color: #252c39;
+}
+.select,
+.input {
+  border-radius: 6px;
+}
+.stat-board thead tr:not(.board-pinned) {
+  background: var(--color-lol-table-header);
+}
+/* Shared dimensions for sortable tables and grid-based match summaries. */
+:root {
+  --table-heading-size: 12px;
+  --table-heading-height: 42px;
+}
+@media (max-width: 700px) {
+  :root {
+    --table-heading-size: 11px;
+    --table-heading-height: 38px;
+  }
+}
+thead th,
+.table-heading {
+  background: var(--color-lol-table-header);
+  color: var(--color-lol-heading);
+  font-size: var(--table-heading-size);
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  line-height: 1.3;
+  height: var(--table-heading-height);
+}
+thead th {
+  padding-block: 0;
+}
+thead th button {
+  height: var(--table-heading-height);
+  letter-spacing: normal;
+  gap: 4px;
+}
+thead th[aria-sort="ascending"],
+thead th[aria-sort="descending"] {
+  color: var(--color-lol-gold);
+}
+.stat-board tbody tr {
+  border-color: #232b39;
+}
+.stat-board td[data-area="name"] a {
+  font-weight: 600;
+  font-size: 14px;
+}
+.stat-board td[data-area="rank"] {
+  color: #93a0b6;
+}
+@media (min-width: 701px) {
+  .stat-board tbody td {
+    height: 50px;
+    padding-block: 8px;
+  }
+}
+.stat-board tbody tr:hover {
+  background-color: var(--color-lol-card-hover);
+}
+.stat-board tbody tr:focus-within {
+  outline: 2px solid var(--color-lol-gold);
+  outline-offset: -2px;
+}
+.stat-board th button {
+  min-height: 22px;
+}
+@media (max-width: 700px) {
+  .stat-board td[data-label] {
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .stat-board[data-rank="no"] tbody tr:not(.board-expansion) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .stat-board td[data-area="name"] a {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}
+
+.win-track {
+  position: relative;
+  background: #30394a;
+  height: 5px;
+}
+.win-track::after,
+.rate-key::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  top: -3px;
+  bottom: -3px;
+  background: #d5dfef;
+  box-shadow: 0 0 0 1px #11172066;
+}
+.rate-key {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+  background: #394456;
+  width: 22px;
+  height: 4px;
+  margin-right: 7px;
+}
+.stat-board tr:has(button[aria-expanded="true"]),
+.stat-board .board-expansion {
+  box-shadow: inset 2px 0 var(--color-lol-gold);
+  background: #101620;
+}
+.stat-board tr:has(button[aria-expanded="true"]) {
+  background: #1a202c;
+}
+.stat-board tbody tr:focus-within:not(:has(:focus-visible)) {
+  outline: none;
+}
+.section-switch {
+  display: flex;
+  gap: 20px;
+  border-bottom: 1px solid var(--color-lol-border);
+  overflow: auto;
+}
+.section-switch button {
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+  padding: 10px 0;
+  cursor: pointer;
+}
+.section-switch button:hover {
+  color: var(--color-lol-text-bright);
+}
+.section-switch button[aria-pressed="true"] {
+  color: var(--color-lol-gold-light);
+  box-shadow: inset 0 -2px var(--color-lol-gold);
+}
+.table-loading {
+  background: var(--color-lol-card);
+  border-radius: 8px;
+  padding: 18px;
+  font-size: 13px;
+}
+.table-loading::after {
+  content: "";
+  display: block;
+  height: 235px;
+  background: repeating-linear-gradient(
+    transparent 0 20px,
+    #293141 20px 38px,
+    transparent 38px 48px
+  );
+  mask-image: linear-gradient(
+    to right,
+    black 25%,
+    transparent 25% 32%,
+    black 32% 56%,
+    transparent 56% 60%,
+    black 60% 100%
+  );
+}
+
+.impact-stats {
+  gap: 1px;
+  background: var(--color-lol-border);
+  border: 1px solid var(--color-lol-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.impact-stats > .bg-lol-card {
+  border-radius: 0;
+  border: none;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .impact-stats > div {
+    padding: 12px;
+  }
+  .impact-stats .text-2xl {
+    font-size: clamp(16px, 5vw, 22px);
+  }
+}
+
+@media (min-width: 701px) {
+  .stat-board thead th,
+  .stat-board tbody td:where(:not([colspan])) {
+    padding-inline: 8px;
+  }
+  .stat-board td[data-area="name"] :is(a, button) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+}
+.win-meter .win-track {
+  min-width: 0;
+}
+
+/* Inset rings stay visible at the edge of clipped panels and frozen headers. */
+:where(button, a, summary):focus-visible {
+  outline: 2px solid var(--color-lol-gold);
+  outline-offset: -2px;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+.stat-board[data-roster] tbody tr[hidden] {
+  display: none !important;
+}
+.stat-board tbody tr.board-expansion > td {
+  height: auto;
+}
+@media (max-width: 700px) {
+  .stat-board[data-roster] tbody td {
+    width: auto !important;
+  }
+}
+/* The whole row already indicates keyboard focus on a champion link. */
+.stat-board[data-roster][data-rank="yes"] tbody td[data-area="name"] > div > a:focus-visible {
+  outline: none;
+}
+.stat-board tbody a,
+.stat-board tbody button {
+  scroll-margin-block-start: calc(var(--site-header-h, 0px) + 56px);
+  /* Leave room for a deferred row to finish sizing inside a scrolling panel. */
+  scroll-margin-block-end: 64px;
 }

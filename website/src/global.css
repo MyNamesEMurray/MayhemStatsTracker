@@ -250,6 +250,11 @@ html {
     padding: 6px 7px;
     align-items: center;
   }
+  /* The grid gaps expose the row. Keep one background and use the first result's divider. */
+  .compact .stat-board[data-sticky] thead th {
+    background: transparent;
+    box-shadow: none;
+  }
   .compact .stat-board thead th,
   .compact .stat-board thead th:last-child {
     width: auto;

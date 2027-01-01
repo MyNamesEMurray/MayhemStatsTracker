@@ -694,12 +694,7 @@ function StatTable({
             the search sits flush right when the cap bites on a wide panel
             instead of leaving a hole beside it on a wrapped one. */}
         <div className="flex-1 min-w-[96px] max-w-[280px]">
-          <SearchField
-            value={search}
-            onChange={onSearch}
-            placeholder={placeholder}
-            clearable={false}
-          />
+          <SearchField value={search} onChange={onSearch} placeholder={placeholder} />
         </div>
       </div>
       <div className="flex items-center gap-1 mb-3">

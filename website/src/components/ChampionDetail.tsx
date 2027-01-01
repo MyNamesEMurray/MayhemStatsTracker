@@ -172,7 +172,7 @@ export default function ChampionDetail({
       (i) => i.picks >= Math.max(minGames, LIST_MIN_PICKS),
     );
     if (itemSearch) {
-      const q = itemSearch.toLowerCase();
+      const q = itemSearch.trim().toLowerCase();
       list = list.filter((i) => getItemName(itemData, i.item_id).toLowerCase().includes(q));
     }
     return sortPanel(list, itemSort.sort, (i) => getItemName(itemData, i.item_id));
@@ -184,7 +184,7 @@ export default function ChampionDetail({
       list = list.filter((a) => augmentData[a.augment_id]?.rarity === augRarity);
     }
     if (augSearch) {
-      const q = augSearch.toLowerCase();
+      const q = augSearch.trim().toLowerCase();
       list = list.filter((a) =>
         getAugmentName(augmentData, a.augment_id).toLowerCase().includes(q),
       );
@@ -521,7 +521,6 @@ export default function ChampionDetail({
                   value={itemSearch}
                   onChange={setItemSearch}
                   placeholder="Search item..."
-                  clearable={false}
                 />
               </div>
             </div>
@@ -599,8 +598,7 @@ export default function ChampionDetail({
                 <SearchField
                   value={augSearch}
                   onChange={setAugSearch}
-                  placeholder="Search..."
-                  clearable={false}
+                  placeholder="Search augment..."
                 />
               </div>
             </div>

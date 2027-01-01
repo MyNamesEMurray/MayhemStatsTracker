@@ -364,7 +364,10 @@ export default function CompareBoard({
 
   const tab = (v: View, label: string) => (
     <button
+      aria-pressed={view === v}
       onClick={() => {
+        if (view === v) return;
+        setSearch("");
         onChange("view", v);
         // Champion ids and augment ids are different things
         onChange("pin", "");
@@ -491,10 +494,23 @@ export default function CompareBoard({
             sticky="page"
             fitsFrom="xl"
             topScroll
+            onReset={
+              !ranked.length && (search.trim() || sureOnly || floor !== MIN_SAMPLE)
+                ? () => {
+                    setSearch("");
+                    setSureOnly(false);
+                    setFloor(MIN_SAMPLE);
+                  }
+                : undefined
+            }
             empty={
-              showThin
-                ? "Nothing appears on both patches yet."
-                : `Nothing has ${floor}+ games on both patches yet.`
+              ranked.length > 0
+                ? "All matching results are pinned above."
+                : search.trim() || sureOnly
+                  ? `No ${view} match the current filters.`
+                  : showThin
+                    ? "Nothing appears on both patches yet."
+                    : `Nothing has ${floor}+ ${view === "champions" ? "games" : "picks"} on both patches yet.`
             }
           />
         </div>

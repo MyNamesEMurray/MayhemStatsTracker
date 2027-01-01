@@ -85,7 +85,7 @@ html {
 .best-filter {
   display: none;
 }
-.compact .stat-board th:last-child {
+.compact .stat-board :is(th, td):last-child {
   width: 90px;
 }
 @media (min-width: 701px) {
@@ -95,7 +95,7 @@ html {
     gap: 17px 6px;
     justify-items: center;
   }
-  .full .stat-board th:nth-child(5) {
+  .full .stat-board :is(th, td):nth-child(5) {
     width: 15%;
   }
   .full .stat-board th,
@@ -110,10 +110,10 @@ html {
   .full .stat-board :is(th, td).board-detail {
     padding-inline: 6px;
   }
-  .full .stat-board th:nth-last-child(3) {
+  .full .stat-board :is(th, td):nth-last-child(3) {
     width: 76px;
   }
-  .full .stat-board th:nth-child(2) {
+  .full .stat-board :is(th, td):nth-child(2) {
     width: 20%;
   }
 }
@@ -329,16 +329,13 @@ html {
   }
 }
 
-.rankings .stat-board tbody tr[hidden] {
-  display: none !important;
-}
 @media (min-width: 1100px) {
-  .compact .stat-board th:nth-child(5) {
+  .compact .stat-board :is(th, td):nth-child(5) {
     width: 22%;
   }
-  .compact .stat-board th:nth-child(3),
-  .compact .stat-board th:nth-child(4),
-  .compact .stat-board th:nth-child(n + 6) {
+  .compact .stat-board :is(th, td):nth-child(3),
+  .compact .stat-board :is(th, td):nth-child(4),
+  .compact .stat-board :is(th, td):nth-child(n + 6) {
     width: 10%;
   }
 }
@@ -443,7 +440,7 @@ html {
     display: block;
     font-size: 10px;
   }
-  .full .stat-board th:nth-last-child(3) {
+  .full .stat-board :is(th, td):nth-last-child(3) {
     width: 120px;
   }
 }
@@ -536,5 +533,61 @@ html {
 @media (max-width: 360px) {
   .ranking-title > span {
     text-wrap: balance;
+  }
+}
+
+/* A native table reflows every cell when hidden rows return. Keep the
+   semantic table and share the column widths between independent rows.
+   The browser can then defer layout and paint outside the viewport. */
+@media (min-width: 701px) {
+  .stat-board[data-roster],
+  .stat-board[data-roster] :is(thead, tbody),
+  .stat-board[data-roster] .board-expansion,
+  .stat-board[data-roster] .board-expansion > td {
+    display: block;
+    height: auto;
+  }
+  .stat-board[data-roster] tr:not(.board-expansion) {
+    display: flex;
+    align-items: center;
+  }
+  .stat-board[data-roster] th:not([aria-sort]) {
+    line-height: var(--table-heading-height);
+  }
+  .stat-board[data-roster] tr:not(.board-expansion) > :is(td, th) {
+    flex: none;
+    min-width: 0;
+  }
+  .stat-board[data-roster][data-rank="yes"] thead th:nth-child(2),
+  .stat-board[data-roster][data-rank="no"] thead th:first-child,
+  .stat-board[data-roster] tbody tr:not(.board-expansion) > td[data-area="name"] {
+    flex: 1;
+  }
+  .stat-board[data-roster] tbody tr:not(.board-expansion),
+  .stat-board[data-roster] tbody td:not([colspan]) {
+    height: auto;
+  }
+  .stat-board[data-roster] tbody tr:not(.board-expansion) {
+    min-height: 50px;
+    content-visibility: auto;
+    contain-intrinsic-height: auto 49px;
+  }
+}
+
+@media (pointer: coarse) {
+  input.input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 700px) {
+  .stat-board[data-roster] tbody tr:not(.board-expansion) {
+    content-visibility: auto;
+    contain-intrinsic-height: auto 63px;
+  }
+  .full .stat-board[data-roster] tbody tr:not(.board-expansion) {
+    contain-intrinsic-height: auto 174px;
+  }
+  .stat-board[data-roster][data-rank="no"] tbody tr:not(.board-expansion) {
+    contain-intrinsic-height: auto 119px;
   }
 }

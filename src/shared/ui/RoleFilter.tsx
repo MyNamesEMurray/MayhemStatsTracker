@@ -13,6 +13,7 @@ export default function RoleFilter({
   const chip = (label: string, role: string | null) => (
     <button
       key={label}
+      aria-pressed={value === role}
       onClick={() => onChange(role)}
       className={`px-3 max-[700px]:px-1 py-1 text-xs font-medium rounded-lg border transition-colors ${
         value === role

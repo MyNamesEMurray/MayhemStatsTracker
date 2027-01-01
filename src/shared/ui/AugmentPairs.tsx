@@ -99,10 +99,10 @@ export default function AugmentPairs({
           key={p.partner}
           className="flex max-[600px]:flex-wrap items-center gap-2 max-[420px]:gap-1 px-1 py-2"
         >
-          <div className="min-w-0 w-[168px] max-[600px]:w-[calc(100%-6.5rem)]">
-            <AugmentIcon augmentId={p.partner} size={22} showName />
+          <div className="min-w-0 w-[192px] max-[600px]:w-[calc(100%-6.5rem)]">
+            <AugmentIcon augmentId={p.partner} size={22} showName wrap />
           </div>
-          <span className="text-xs text-lol-text shrink-0 text-right max-[600px]:order-2">
+          <span className="text-xs text-lol-text shrink-0 text-right min-[601px]:w-20 max-[600px]:order-2">
             {formatWhole(p.picks)} games
           </span>
           <div className="flex-1 min-w-16 max-[600px]:order-3">

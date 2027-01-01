@@ -169,18 +169,18 @@ export default function Augments() {
     [tiers, totalSlots, augmentData],
   );
 
-  const sorted = useMemo(() => {
-    if (!data) return [];
-    const q = search.toLowerCase();
-    const filtered = data.filter((a) => {
+  const sorted = useMemo(() => (data ? sortRows(data, columns, sort) : []), [data, columns, sort]);
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const filtered = sorted.filter((a) => {
       if (!getAugmentName(augmentData, a.augment_id).toLowerCase().includes(q)) return false;
       if (rarityFilter !== "all" && augmentData[a.augment_id]?.rarity !== rarityFilter) {
         return false;
       }
       return true;
     });
-    return sortRows(filtered, columns, sort);
-  }, [data, columns, search, sort, augmentData, rarityFilter]);
+    return new Set(filtered);
+  }, [sorted, search, rarityFilter, augmentData]);
 
   // A rejected fetch used to leave "Loading..." on screen forever, which is
   // indistinguishable from a slow one. Say what happened and offer a retry.
@@ -229,7 +229,7 @@ export default function Augments() {
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs tabular-nums min-w-[6rem] text-lol-text">
-          {sorted.length} augment{sorted.length === 1 ? "" : "s"}
+          {visible.size} augment{visible.size === 1 ? "" : "s"}
         </span>
         <div className="grid grid-cols-4 gap-1.5 w-full max-[700px]:[&>button]:px-1 max-[700px]:[&>button]:text-center min-[701px]:flex min-[701px]:flex-wrap min-[701px]:w-auto min-[701px]:items-center">
           <RarityFilter value={rarityFilter} onChange={setRarityFilter} />
@@ -244,6 +244,15 @@ export default function Augments() {
       <StatBoard
         columns={columns}
         rows={sorted}
+        visibleRows={visible}
+        onReset={
+          search || rarityFilter !== "all"
+            ? () => {
+                setSearch("");
+                setRarityFilter("all");
+              }
+            : undefined
+        }
         rowKey={(a) => a.augment_id}
         isExpanded={(a) => expanded.has(a.augment_id)}
         onRowClick={(a) => toggleExpand(a.augment_id)}

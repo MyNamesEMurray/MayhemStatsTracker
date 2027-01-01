@@ -106,7 +106,7 @@ body {
   }
 
   .input::placeholder {
-    color: color-mix(in srgb, var(--color-lol-text) 50%, transparent);
+    color: #8c9bb2;
   }
 
   .select:focus,
@@ -270,11 +270,10 @@ body {
   .stat-board td[data-label]::before {
     content: attr(data-label);
     display: block;
-    font-size: 9px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-lol-text);
-    font-weight: 500;
+    font-size: 10.5px;
+    letter-spacing: normal;
+    color: var(--color-lol-heading);
+    font-weight: 600;
   }
   /* An expanded row's contents span the card rather than joining its grid */
   .stat-board tbody tr.board-expansion {
@@ -499,8 +498,8 @@ thead th[aria-sort="descending"] {
     overflow-wrap: anywhere;
     min-width: 0;
   }
-  .stat-board td[data-label]::before {
-    letter-spacing: 0.02em;
+  .stat-board[data-rank="no"] tbody tr:not(.board-expansion) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .stat-board td[data-area="name"] a {
     white-space: normal;
@@ -631,4 +630,34 @@ thead th[aria-sort="descending"] {
 }
 .win-meter .win-track {
   min-width: 0;
+}
+
+/* Inset rings stay visible at the edge of clipped panels and frozen headers. */
+:where(button, a, summary):focus-visible {
+  outline: 2px solid var(--color-lol-gold);
+  outline-offset: -2px;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+.stat-board[data-roster] tbody tr[hidden] {
+  display: none !important;
+}
+.stat-board tbody tr.board-expansion > td {
+  height: auto;
+}
+@media (max-width: 700px) {
+  .stat-board[data-roster] tbody td {
+    width: auto !important;
+  }
+}
+/* The whole row already indicates keyboard focus on a champion link. */
+.stat-board[data-roster][data-rank="yes"] tbody td[data-area="name"] > div > a:focus-visible {
+  outline: none;
+}
+.stat-board tbody a,
+.stat-board tbody button {
+  scroll-margin-block-start: calc(var(--site-header-h, 0px) + 56px);
+  /* Leave room for a deferred row to finish sizing inside a scrolling panel. */
+  scroll-margin-block-end: 64px;
 }

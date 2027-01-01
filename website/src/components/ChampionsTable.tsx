@@ -121,8 +121,8 @@ export default function ChampionsTable({
     // Tier assignment above still sees the full cohort - hiding low-sample
     // rows must not promote what remains
     let filtered = ordered;
-    if (search) {
-      const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
+    if (q) {
       filtered = filtered.filter((c) =>
         getChampionName(championData, c.champion_id).toLowerCase().includes(q),
       );
@@ -133,22 +133,15 @@ export default function ChampionsTable({
     return new Set(filtered);
   }, [ordered, search, role, championData]);
 
-  // Only the rank depends on the search results. Reuse the other elements
-  // across keystrokes, including portraits and the win-rate bars.
   const shown = useMemo(() => {
-    const selected = full
+    return full
       ? columns
           .filter((c) => separateKda || !c.detail)
           .map((c) => (c.key === "gold" ? { ...c, area: "stat" as const } : c))
       : columns.filter(
           (c) => !c.detail && c.label !== "Change" && c.key !== "gold" && c.key !== "damage",
         );
-    return selected.map((column) => {
-      if (column.area === "rank") return column;
-      const content = new Map(list.map((row, i) => [row, column.render(row, i)] as const));
-      return { ...column, render: (row: (typeof list)[number]) => content.get(row) };
-    });
-  }, [columns, list, full, separateKda]);
+  }, [columns, full, separateKda]);
   const hasRoles = Object.values(championData).some((c) => c.tags?.length);
   return (
     <div className={full ? "rankings full space-y-3" : "rankings compact space-y-3"}>
@@ -207,22 +200,19 @@ export default function ChampionsTable({
           <span> · Change vs. patch {formatPatch(previous)} in percentage points</span>
         )}
       </div>
-      {visible.size === 0 && (role || search) && (
-        <button
-          className="text-lol-gold"
-          onClick={() => {
-            setSearch("");
-            setRole(null);
-          }}
-        >
-          Clear filters
-        </button>
-      )}
       <StatBoard
         columns={shown}
         minWidth={full ? 1040 : 760}
         rows={ordered}
         visibleRows={visible}
+        onReset={
+          search || role
+            ? () => {
+                setSearch("");
+                setRole(null);
+              }
+            : undefined
+        }
         rowKey={(c) => c.champion_id}
         onRowClick={(c) => onSelectChampion(c.champion_id)}
         sort={sort}

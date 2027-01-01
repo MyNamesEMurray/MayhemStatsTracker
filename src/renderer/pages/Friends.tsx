@@ -28,7 +28,7 @@ export default function Friends() {
 
   const sorted = useMemo(() => {
     if (!data) return [];
-    let filtered = data.filter((t) => t.name.toLowerCase().includes(search.toLowerCase()));
+    let filtered = data.filter((t) => t.name.toLowerCase().includes(search.trim().toLowerCase()));
 
     filtered.sort((a, b) => {
       if (sortKey === "name") {

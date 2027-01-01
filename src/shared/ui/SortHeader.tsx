@@ -42,6 +42,7 @@ export default function SortHeader<K extends string>({
   const active = sort.key === field;
   return (
     <th
+      role="columnheader"
       // Screen readers announce the sort state from the header itself
       aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
       className={`${thClass} ${active ? "text-lol-gold" : "text-lol-text"} ${className ?? ""} ${align === "right" ? "!text-right" : ""}`}

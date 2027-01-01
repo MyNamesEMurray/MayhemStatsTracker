@@ -248,3 +248,7 @@ body {
     content: " · ";
   }
 }
+
+.stat-board[data-roster] tbody td {
+  width: auto;
+}

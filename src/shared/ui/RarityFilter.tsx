@@ -18,6 +18,7 @@ export default function RarityFilter({
       {RARITY_CHIPS.map((f) => (
         <button
           key={f.key}
+          aria-pressed={value === f.key}
           onClick={() => onChange(f.key)}
           className={`${
             compact ? "px-2 py-[3px] text-[11px]" : "px-3 py-1 text-xs"

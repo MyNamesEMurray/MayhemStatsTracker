@@ -163,10 +163,11 @@ export default function SourceSwitch({
       key={value}
       onClick={() => !disabled && onChange(value)}
       disabled={disabled}
+      aria-pressed={source === value}
       title={title}
       className={`px-2.5 py-1 text-[12px] font-semibold rounded-md transition-colors ${
         disabled
-          ? "text-lol-text/40 cursor-default"
+          ? "text-lol-text/75 cursor-not-allowed"
           : `cursor-pointer ${
               source === value
                 ? "bg-lol-gold/20 text-lol-gold-light"

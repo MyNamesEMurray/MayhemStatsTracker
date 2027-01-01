@@ -247,7 +247,7 @@ export default function Overview() {
           </div>
         )}
         {!!recent?.matches.length && (
-          <div className="overview-columns" aria-hidden="true">
+          <div className="overview-columns table-heading" aria-hidden="true">
             <span>Champion</span>
             <span>K / D / A</span>
             <span className="recent-damage">Damage</span>

@@ -221,7 +221,7 @@ function TeamScoreboard({
       </div>
 
       {/* Column headers */}
-      <div className="scoreboard-grid px-3 py-1.5 border-b border-lol-border/50 text-[10px] text-lol-text uppercase tracking-[0.08em]">
+      <div className="scoreboard-grid table-heading px-3 border-b border-lol-border/50">
         <span></span>
         <span>Player</span>
         <span className="text-center">Score</span>

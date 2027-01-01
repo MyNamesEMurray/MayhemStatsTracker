@@ -182,7 +182,7 @@ export default function StatBoard<Row, K extends string>({
                 c.key == null ? (
                   <th
                     key={i}
-                    className={`${TH} text-lol-text ${c.width ?? ""} ${
+                    className={`${TH} text-lol-text ${c.align === "right" ? "!text-right" : ""} ${c.width ?? ""} ${
                       c.detail ? "board-detail" : ""
                     }`}
                   >

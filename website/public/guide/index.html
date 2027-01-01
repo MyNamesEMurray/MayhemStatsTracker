@@ -58,9 +58,11 @@
         border-bottom: 1px solid var(--color-lol-border);
       }
 
-      th {
-        color: var(--color-lol-text-bright);
-        font-weight: 600;
+      th:nth-child(2) {
+        min-width: 72px;
+      }
+      :is(th, td):first-child {
+        padding-left: 0.75rem;
       }
     </style>
   </head>
@@ -150,8 +152,8 @@
         <thead>
           <tr>
             <th>Games</th>
-            <th>Win rate is accurate to about</th>
-            <th>What that means</th>
+            <th>Margin of error</th>
+            <th>Interpretation</th>
           </tr>
         </thead>
         <tbody>

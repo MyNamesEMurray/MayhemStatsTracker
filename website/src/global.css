@@ -107,6 +107,9 @@ html {
   .full .stat-board .combat-split {
     display: none;
   }
+  .full .stat-board :is(th, td).board-detail {
+    padding-inline: 6px;
+  }
   .full .stat-board th:nth-last-child(3) {
     width: 76px;
   }
@@ -217,7 +220,7 @@ html {
     padding: 8px;
   }
   .compact .stat-board tbody tr {
-    grid-template-columns: 24px minmax(0, 1fr) 34px 44px 56px;
+    grid-template-columns: 24px minmax(0, 1fr) 34px 46px 60px;
     grid-template-areas: "rank name tier score bar";
     gap: 4px;
     padding: 10px 8px;
@@ -245,9 +248,9 @@ html {
   }
   .compact .stat-board thead tr {
     display: grid;
-    grid-template-columns: 24px minmax(0, 1fr) 34px 44px 56px;
+    grid-template-columns: 24px minmax(0, 1fr) 34px 46px 60px;
     gap: 4px;
-    padding: 6px 7px;
+    padding: 0 8px;
     align-items: center;
   }
   /* The grid gaps expose the row. Keep one background and use the first result's divider. */
@@ -260,21 +263,19 @@ html {
     width: auto;
     min-width: 0;
     padding: 0;
-    font-size: 9.5px;
-    height: auto;
+    height: var(--table-heading-height);
   }
-  .compact .stat-board th button {
-    letter-spacing: 0;
-    gap: 2px;
+  .compact .stat-board th:first-child {
+    display: flex;
+    align-items: center;
   }
-  .compact .stat-board th:nth-child(n + 6),
-  .compact .stat-board th[aria-sort="none"] button > :nth-child(2) {
+  .compact .stat-board th:nth-child(n + 6) {
     display: none;
   }
-  .compact .stat-board th button > :nth-child(2) {
-    font-size: 8px;
+  .compact .stat-board th:nth-child(5) button,
+  .detail-lists th:last-child button {
+    flex-direction: row-reverse;
   }
-
   .champion-summary > div {
     gap: 10px;
   }
@@ -500,21 +501,13 @@ html {
 
 @media (max-width: 520px) {
   .detail-lists table th:nth-child(2) {
-    width: 50px;
+    width: 59px;
   }
   .detail-lists table th:nth-child(3) {
-    width: 50px;
+    width: 53px;
   }
   .detail-lists table th:nth-child(4) {
-    width: 72px;
-  }
-  .detail-lists table th button {
-    font-size: 9px;
-    letter-spacing: 0;
-    gap: 1px;
-  }
-  .detail-lists th[aria-sort="none"] button > span[aria-hidden="true"] {
-    display: none;
+    width: 68px;
   }
   .detail-lists table td:first-child span {
     min-width: 0;
@@ -526,5 +519,22 @@ html {
   }
   .stat-board .board-expansion td a + span {
     font-size: 10px;
+  }
+}
+
+@media (max-width: 639px) {
+  .detail-lists .win-meter {
+    justify-content: flex-end;
+  }
+  .detail-lists .win-meter > span > span[aria-hidden="true"] {
+    display: none;
+  }
+  .detail-lists .win-meter > span {
+    width: auto;
+  }
+}
+@media (max-width: 360px) {
+  .ranking-title > span {
+    text-wrap: balance;
   }
 }

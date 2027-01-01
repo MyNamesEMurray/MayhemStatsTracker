@@ -1,3 +1,4 @@
+import { SortChevron } from "./SortHeader";
 import type { SortDir, SortOption, SortState } from "./sortState";
 
 export type { SortOption };
@@ -47,7 +48,7 @@ export default function SortControl<K extends string>({
         }
         className="shrink-0 px-2.5 py-1.5 rounded-lg border border-lol-border bg-lol-card text-lol-text hover:border-lol-gold/40 hover:text-lol-gold text-xs leading-none"
       >
-        {sort.dir === "desc" ? "▼" : "▲"}
+        <SortChevron dir={sort.dir} size={14} />
       </button>
     </div>
   );

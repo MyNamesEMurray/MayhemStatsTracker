@@ -480,3 +480,130 @@ body {
     animation-duration: 0s !important;
   }
 }
+
+.win-track {
+  position: relative;
+  background: #30394a;
+  height: 5px;
+}
+.win-track::after,
+.rate-key::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  top: -3px;
+  bottom: -3px;
+  background: #d5dfef;
+  box-shadow: 0 0 0 1px #11172066;
+}
+.rate-key {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+  background: #394456;
+  width: 22px;
+  height: 4px;
+  margin-right: 7px;
+}
+.stat-board tr:has(button[aria-expanded="true"]),
+.stat-board .board-expansion {
+  box-shadow: inset 2px 0 var(--color-lol-gold);
+  background: #101620;
+}
+.stat-board tr:has(button[aria-expanded="true"]) {
+  background: #1a202c;
+}
+.stat-board tbody tr:focus-within:not(:has(:focus-visible)) {
+  outline: none;
+}
+.section-switch {
+  display: flex;
+  gap: 20px;
+  border-bottom: 1px solid var(--color-lol-border);
+  overflow: auto;
+}
+.section-switch button {
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+  padding: 10px 0;
+  cursor: pointer;
+}
+.section-switch button:hover {
+  color: var(--color-lol-text-bright);
+}
+.section-switch button[aria-pressed="true"] {
+  color: var(--color-lol-gold-light);
+  box-shadow: inset 0 -2px var(--color-lol-gold);
+}
+.table-loading {
+  background: var(--color-lol-card);
+  border-radius: 8px;
+  padding: 18px;
+  font-size: 13px;
+}
+.table-loading::after {
+  content: "";
+  display: block;
+  height: 235px;
+  background: repeating-linear-gradient(
+    transparent 0 20px,
+    #293141 20px 38px,
+    transparent 38px 48px
+  );
+  mask-image: linear-gradient(
+    to right,
+    black 25%,
+    transparent 25% 32%,
+    black 32% 56%,
+    transparent 56% 60%,
+    black 60% 100%
+  );
+}
+
+.impact-stats {
+  gap: 1px;
+  background: var(--color-lol-border);
+  border: 1px solid var(--color-lol-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.impact-stats > .bg-lol-card {
+  border-radius: 0;
+  border: none;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .impact-stats > div {
+    padding: 12px;
+  }
+  .impact-stats .text-2xl {
+    font-size: clamp(16px, 5vw, 22px);
+  }
+}
+
+@media (min-width: 701px) {
+  .stat-board thead th[aria-sort] {
+    padding-inline: 8px;
+  }
+  .stat-board th[aria-sort] button {
+    letter-spacing: 0.03em;
+    gap: 2px;
+    font-size: 10.5px;
+  }
+  .stat-board th[aria-sort] button > span[aria-hidden="true"] {
+    font-size: 8px;
+  }
+  .stat-board th[aria-sort="none"] button > span[aria-hidden="true"] {
+    display: none;
+  }
+  .stat-board td[data-area="name"] :is(a, button) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+}
+.win-meter .win-track {
+  min-width: 0;
+}

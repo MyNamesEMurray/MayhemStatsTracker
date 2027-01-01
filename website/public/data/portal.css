@@ -868,3 +868,49 @@ details[open] summary {
     margin-top: auto;
   }
 }
+
+.request-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+}
+.request-heading h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.decision {
+  font-size: 12px;
+  color: var(--color-lol-text);
+}
+.decision.pending {
+  color: var(--color-lol-gold);
+}
+.decision.approved {
+  color: #45d39b;
+}
+.decision.denied,
+.decision.revoked {
+  color: #f4848c;
+}
+.requests .request-entry {
+  padding: 16px;
+  margin-block: 0;
+}
+.requests .request-entry:has(+ .request-entry) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.request-entry + .request-entry {
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.requests .request-entry p {
+  font-size: 13px;
+  margin-top: 6px;
+}
+.usage progress {
+  accent-color: #45d39b;
+}

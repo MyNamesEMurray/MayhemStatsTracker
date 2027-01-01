@@ -201,20 +201,25 @@ export default function MatchHistory() {
     [filterOptions.champions, champData],
   );
 
+  const detailRequest = useRef(0);
   const toggleExpand = useCallback(
     async (gameId: number) => {
+      const request = ++detailRequest.current;
       if (expandedId === gameId) {
         setExpandedId(null);
         setDetail(null);
         return;
       }
+      setDetail(null);
       setExpandedId(gameId);
       setDetailLoading(true);
       try {
         const d = await window.api.getMatchDetail(gameId);
-        setDetail(d);
+        if (request === detailRequest.current) setDetail(d);
+      } catch {
+        if (request === detailRequest.current) setDetail(null);
       } finally {
-        setDetailLoading(false);
+        if (request === detailRequest.current) setDetailLoading(false);
       }
     },
     [expandedId],
@@ -424,6 +429,11 @@ export default function MatchHistory() {
           <button className="text-lol-gold" onClick={reload}>
             Retry
           </button>
+        </div>
+      )}
+      {loading && matches.length === 0 && (
+        <div role="status" className="table-loading">
+          Loading matches…
         </div>
       )}
       {!historyError && matches.length === 0 && !loading && (
@@ -731,10 +741,14 @@ function GameRow({
       {expanded && (
         <div className="mb-1 bg-lol-dark/30 rounded-b-lg border border-t-0 border-lol-border/60 p-3">
           {detailLoading ? (
-            <div className="text-sm text-lol-text text-center py-4">Loading...</div>
+            <div role="status" className="table-loading">
+              Loading match…
+            </div>
           ) : detail ? (
             <MatchScoreboard detail={detail} champData={champData} puuids={puuids} />
-          ) : null}
+          ) : (
+            <p role="status">Match details unavailable. Close and reopen to retry.</p>
+          )}
         </div>
       )}
     </div>

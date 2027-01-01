@@ -296,7 +296,7 @@ function usageCard(me) {
   return el(
     "section",
     { className: "card usage" },
-    el("h3", {}, "API usage", el("span", { className: "minor", textContent: "Last 24 hours" })),
+    el("h3", {}, "API usage", el("span", { className: "minor", textContent: "Rolling 24 hours" })),
     el(
       "p",
       {},
@@ -587,17 +587,25 @@ function requestCard(r) {
   const live = r.status === "approved" && !expired;
   return el(
     "div",
-    { className: "card" },
-    el("h3", { textContent: r.project_name }),
+    { className: "card request-entry" },
+    el(
+      "div",
+      { className: "request-heading" },
+      el("h3", { textContent: r.project_name }),
+      el("strong", {
+        className: "decision " + (expired ? "expired" : r.status),
+        textContent: expired ? "Expired" : STATUS[r.status],
+      }),
+    ),
     el("p", {
-      textContent: `${expired ? "Expired" : STATUS[r.status]} · ${wants(r)} · sent ${day(r.created_at)}`,
+      textContent: `${wants(r)} · sent ${day(r.created_at)}`,
     }),
     r.note ? el("p", { className: "purpose", textContent: r.note }) : null,
     live && r.kind === "matches"
       ? el(
           "p",
           {},
-          `${r.delivered.toLocaleString()} matches, available until ${day(r.expires_at)}: `,
+          `${r.delivered.toLocaleString()} of ${r.record_count.toLocaleString()} matches, available until ${day(r.expires_at)}: `,
           el("code", { textContent: `/matches/${r.id}` }),
         )
       : null,

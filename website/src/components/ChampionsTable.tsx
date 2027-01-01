@@ -14,16 +14,20 @@ import StatBoard, {
 import { championColumns, type ChampionSortKey } from "../../../src/shared/ui/boardColumns.tsx";
 import RoleFilter, { ROLES } from "../../../src/shared/ui/RoleFilter.tsx";
 import { CHAMPIONS_FOOTNOTE } from "../../../src/shared/ui/boardNotes.ts";
+import { formatPatch } from "../../../src/shared/patch";
+import { winRate, MIN_SAMPLE } from "../../../src/shared/score";
 import { championSlug } from "../lib/slug";
 
 export default function ChampionsTable({
   rows,
+  patches,
   filters,
   totalSlots,
   championData,
   onSelectChampion,
 }: {
   rows: ChampionStatRow[];
+  patches: string[];
   filters: Filters;
   totalSlots: number;
   championData: ChampionData;
@@ -56,18 +60,61 @@ export default function ChampionsTable({
     return { list, tiers };
   }, [rows, filters]);
 
-  const columns = useMemo(
-    () =>
-      championColumns({
-        tiers,
-        totalSlots,
-        name: (id) => getChampionName(championData, id),
-        // The site links every champion name, so a row is shareable and a
-        // crawler has something to follow. The app has no URLs to link to.
-        href: (id) => `/champion/${championSlug(getChampionName(championData, id))}/`,
-      }),
-    [tiers, totalSlots, championData],
-  );
+  // Compare only a single patch against its immediate predecessor in this queue.
+  // The staged fetch adds older rows without delaying the first rankings.
+  const selectedPatch = filters.patches?.size === 1 ? [...filters.patches][0] : undefined;
+  const index = selectedPatch ? patches.indexOf(selectedPatch) : -1;
+  const previous = index >= 0 ? patches[index + 1] : undefined;
+  const baseline = useMemo(() => {
+    if (!previous) return null;
+    const old = aggregateChampions(rows, { queue: filters.queue, patches: new Set([previous]) });
+    return old.length ? new Map(old.map((c) => [c.champion_id, c])) : null;
+  }, [rows, previous, filters.queue]);
+
+  const columns = useMemo(() => {
+    const result = championColumns({
+      tiers,
+      totalSlots,
+      name: (id) => getChampionName(championData, id),
+      // The site links every champion name, so a row is shareable and a
+      // crawler has something to follow. The app has no URLs to link to.
+      href: (id) => `/champion/${championSlug(getChampionName(championData, id))}/`,
+    });
+    if (previous && baseline)
+      result.splice(
+        result.findIndex((c) => c.key === "games"),
+        0,
+        {
+          key: null,
+          label: "Change",
+          width: "w-[90px]",
+          align: "right",
+          cellClass: "text-xs whitespace-nowrap",
+          render: (c) => {
+            const old = baseline.get(c.champion_id);
+            if (!old?.games || !c.games) return <span title="No comparable games">—</span>;
+            const delta = winRate(c.wins, c.games) - winRate(old.wins, old.games);
+            const thin = Math.min(old.games, c.games) < MIN_SAMPLE;
+            return (
+              <span
+                title={`Win rate vs ${formatPatch(previous)} · ${old.games.toLocaleString()} previous games`}
+                className={
+                  thin || Math.abs(delta) < 0.05
+                    ? "text-lol-text"
+                    : delta > 0
+                      ? "text-lol-win"
+                      : "text-lol-loss"
+                }
+              >
+                {delta >= 0.05 ? "+" : ""}
+                {Math.abs(delta) < 0.05 ? "0.0" : delta.toFixed(1)} pp{thin ? "*" : ""}
+              </span>
+            );
+          },
+        },
+      );
+    return result;
+  }, [tiers, totalSlots, championData, baseline, previous]);
 
   const ordered = useMemo(() => sortRows(list, columns, sort), [list, columns, sort]);
   const visible = useMemo(() => {
@@ -93,7 +140,9 @@ export default function ChampionsTable({
       ? columns
           .filter((c) => separateKda || !c.detail)
           .map((c) => (c.key === "gold" ? { ...c, area: "stat" as const } : c))
-      : columns.filter((c) => !c.detail && c.key !== "gold" && c.key !== "damage");
+      : columns.filter(
+          (c) => !c.detail && c.label !== "Change" && c.key !== "gold" && c.key !== "damage",
+        );
     return selected.map((column) => {
       if (column.area === "rank") return column;
       const content = new Map(list.map((row, i) => [row, column.render(row, i)] as const));
@@ -151,6 +200,13 @@ export default function ChampionsTable({
           {full ? "Compact" : "Full stats"}
         </button>
       </div>
+      <div className="text-xs text-lol-text">
+        <span className="rate-key" />
+        50% win rate
+        {full && previous && baseline && (
+          <span> · Change vs. patch {formatPatch(previous)} in percentage points</span>
+        )}
+      </div>
       {visible.size === 0 && (role || search) && (
         <button
           className="text-lol-gold"
@@ -164,7 +220,7 @@ export default function ChampionsTable({
       )}
       <StatBoard
         columns={shown}
-        minWidth={full ? 1000 : 760}
+        minWidth={full ? 1040 : 760}
         rows={ordered}
         visibleRows={visible}
         rowKey={(c) => c.champion_id}

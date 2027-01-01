@@ -680,7 +680,9 @@ export default function App() {
           {onCommunityPage && <CommunityPage />}
 
           {!error && !data && !onCommunityPage && (
-            <div className="text-center text-lol-text py-20">Loading community stats...</div>
+            <div className="table-loading" role="status">
+              Loading community stats...
+            </div>
           )}
 
           {data && onChampionPage && selectedChampion == null && (
@@ -710,7 +712,9 @@ export default function App() {
             !championRowsError &&
             (championRows?.championId !== selectedChampion ||
               championRows.patchKey !== championPatchKey) && (
-              <div className="text-center text-lol-text py-20">Loading builds...</div>
+              <div className="table-loading" role="status">
+                Loading builds...
+              </div>
             )}
 
           {data &&
@@ -808,6 +812,7 @@ export default function App() {
                 />
               ) : (
                 <ChampionsTable
+                  patches={patches}
                   rows={data.championRows}
                   filters={filters}
                   totalSlots={totalSlots}

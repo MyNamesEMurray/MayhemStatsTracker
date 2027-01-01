@@ -43,6 +43,7 @@ export default function AugmentPairs({
   // to ranking the pairs on their own merits.
   soloRate: (augmentId: number) => number | null;
 }) {
+  const baseline = soloRate(augmentId);
   const ranked = useMemo(() => {
     // Rows arrive per patch; the pair is what is being ranked
     const byPartner = new Map<number, { partner: number; picks: number; wins: number }>();
@@ -83,30 +84,50 @@ export default function AugmentPairs({
   }
 
   return (
-    <div className="space-y-1">
+    <div className="divide-y divide-lol-border">
+      <p className="text-xs pb-2 text-lol-text">
+        {baseline != null && (
+          <>
+            Win rate change vs. this augment’s {baseline.toFixed(1)}% average, in percentage
+            points.{" "}
+          </>
+        )}
+        Ranked by pair score relative to the stronger individual augment.
+      </p>
       {ranked.map((p) => (
         <div
           key={p.partner}
-          className="flex max-[600px]:flex-wrap items-center gap-2 bg-lol-dark/50 border border-lol-border/50 rounded-lg px-2.5 py-1.5"
+          className="flex max-[600px]:flex-wrap items-center gap-2 max-[420px]:gap-1 px-1 py-2"
         >
-          <div className="min-w-0 w-[168px] max-[600px]:w-full">
+          <div className="min-w-0 w-[168px] max-[600px]:w-[calc(100%-6.5rem)]">
             <AugmentIcon augmentId={p.partner} size={22} showName />
           </div>
-          <span className="text-xs text-lol-text w-14 shrink-0 text-right">
-            {formatWhole(p.picks)}
+          <span className="text-xs text-lol-text shrink-0 text-right max-[600px]:order-2">
+            {formatWhole(p.picks)} games
           </span>
-          <div className="flex-1 min-w-16">
+          <div className="flex-1 min-w-16 max-[600px]:order-3">
             <WinRateBar wins={p.wins} total={p.picks} />
           </div>
+          {baseline != null && (
+            <span
+              className={
+                "text-xs w-16 text-right max-[600px]:order-4 " +
+                (p.rate >= baseline ? "text-lol-win" : "text-lol-loss")
+              }
+            >
+              {p.rate - baseline >= 0.05 ? "+" : ""}
+              {(p.rate - baseline).toFixed(1)} pp
+            </span>
+          )}
           {p.lift != null && (
             <span
-              className={`text-[11px] w-24 shrink-0 text-right ${
+              className={`text-[11px] w-24 shrink-0 text-right max-[600px]:order-1 max-[600px]:ml-auto ${
                 p.lift >= 0 ? "text-lol-win" : "text-lol-text"
               }`}
               title="How far the pair's Score beats the better of the two augments on its own"
             >
               {p.lift >= 0 ? "+" : ""}
-              {p.lift.toFixed(1)} vs alone
+              {p.lift.toFixed(1)} score lift
             </span>
           )}
         </div>

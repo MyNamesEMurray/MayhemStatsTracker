@@ -143,3 +143,16 @@ export async function loadCommunityImpact(): Promise<CommunityImpactData> {
   );
   return { totals, perDay, spans, coverage, growth, medianPerContributor, origin };
 }
+
+// Input is ordered by game date. End at the newest bucket available to both clients.
+export function dailySeries(perDay: readonly GamesPerDayRow[]) {
+  if (!perDay.length) return [];
+  const DAY_MS = 86_400_000;
+  const lookup = new Map(perDay.map((d) => [d.day, d]));
+  const end = Date.parse(perDay[perDay.length - 1].day + "T00:00:00Z");
+  return Array.from({ length: 14 }, (_, i) => {
+    const day = new Date(end - (13 - i) * DAY_MS).toISOString().slice(0, 10);
+    const row = lookup.get(day);
+    return { day, end: day, games: row?.games ?? 0, imported: row?.imported_games ?? 0 };
+  });
+}

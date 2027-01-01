@@ -322,7 +322,10 @@ export default function ChampionDetail({
           {/* Core build + best augments */}
           <div className="grid grid-cols-1 min-[981px]:grid-cols-[1fr_2fr] gap-4">
             <div className={`${PANEL} p-5`}>
-              <h2 className={`${LABEL} mb-3`}>Core build</h2>
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <h2 className="text-base text-lol-text-bright font-semibold">Core items</h2>
+                <span className="text-xs">Win rate · games</span>
+              </div>
               {coreBuild.length === 0 ? (
                 <p className="text-sm text-lol-text">
                   No item has a winning record over {ITEM_MIN_GAMES}+ games yet.
@@ -346,11 +349,92 @@ export default function ChampionDetail({
                         >
                           {wr}%{low ? "*" : ""}
                         </span>
-                        <span className="text-[10px] text-lol-text">{formatWhole(i.picks)} g</span>
+                        <span className="text-[10px] text-lol-text">{formatWhole(i.picks)}</span>
                       </div>
                     );
                   })}
                 </div>
+              )}
+              {/* Typical purchase order - from live build-order tracking; hidden until
+          tracked games exist for this champion */}
+              {buildPath.length >= 2 && (
+                <div className="purchase-path mt-4 pt-4 border-t border-lol-border">
+                  <div className="flex items-baseline gap-2.5 mb-3">
+                    <h2 className={LABEL}>Typical purchase order</h2>
+                    <span className="sr-only">
+                      purchase order recorded live by MayhemStats Tracker players
+                    </span>
+                  </div>
+                  <div className="purchase-sequence">
+                    {buildPath.map((e, i) => {
+                      const wr = e.picks > 0 ? ((e.wins / e.picks) * 100).toFixed(0) : "0";
+                      const low = e.picks < 20;
+                      return (
+                        <div key={e.item_id} className="flex items-center gap-x-2">
+                          {/* Hidden on narrow screens, where wrapping would leave a
+                      row starting with an arrow */}
+                          {i > 0 && <span className="path-arrow">→</span>}
+                          <div
+                            className="flex flex-col items-center min-w-0"
+                            title={`${getItemName(itemData, e.item_id)} - ${ordinal(i + 1)} item, bought in ${formatWhole(e.picks)} tracked games`}
+                          >
+                            <span className="rounded-md overflow-hidden leading-none">
+                              <ItemIcon itemData={itemData} itemId={e.item_id} size={32} />
+                            </span>
+                            <span className="text-[11px] text-lol-gold mt-1">{ordinal(i + 1)}</span>
+                            <span
+                              className={`path-count text-[10px] ${low ? "text-lol-text" : "text-lol-text-bright"}`}
+                            >
+                              {wr}%{low ? "*" : ""}
+                              <br />
+                              {formatWhole(e.picks)} g
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              {(coreBuild.length > 0 || buildPath.length >= 2) && (
+                <details className="mt-3 text-xs">
+                  <summary className="cursor-pointer text-lol-gold py-2">
+                    Item names and game counts
+                  </summary>
+                  {[
+                    { label: "Core items", rows: coreBuild },
+                    {
+                      label: "Typical purchase order",
+                      rows: buildPath.length >= 2 ? buildPath : [],
+                    },
+                  ].map(
+                    ({ label, rows }) =>
+                      rows.length > 0 && (
+                        <div key={label}>
+                          <h3 className={LABEL + " my-2"}>{label}</h3>
+                          <ol>
+                            {rows.map((row, index) => (
+                              <li className="flex gap-2 py-1 items-center" key={row.item_id}>
+                                <span>{index + 1}.</span>
+                                <span className="flex-1 min-w-0 break-words text-lol-text-bright">
+                                  {getItemName(itemData, row.item_id)}
+                                </span>
+                                <span className="tabular-nums">
+                                  {row.picks
+                                    ? ((100 * row.wins) / row.picks).toFixed(1) + "%"
+                                    : "—"}
+                                  {row.picks < 20 ? "*" : ""}
+                                </span>
+                                <span className="tabular-nums text-right w-20">
+                                  {formatWhole(row.picks)} games
+                                </span>
+                              </li>
+                            ))}
+                          </ol>
+                        </div>
+                      ),
+                  )}
+                </details>
               )}
             </div>
 
@@ -402,8 +486,8 @@ export default function ChampionDetail({
                                 <div className="flex-1 max-w-44">
                                   <WinRateBar wins={a.wins} total={a.picks} />
                                 </div>
-                                <span className="text-[11px] text-lol-text shrink-0 w-12">
-                                  {formatWhole(a.picks)} g
+                                <span className="text-[11px] text-lol-text shrink-0 w-20">
+                                  {formatWhole(a.picks)} games
                                 </span>
                               </div>
                             </div>
@@ -416,50 +500,6 @@ export default function ChampionDetail({
               </div>
             </div>
           </div>
-
-          {/* Typical build path - from live build-order tracking; hidden until
-          tracked games exist for this champion */}
-          {buildPath.length >= 2 && (
-            <div className={`${PANEL} p-5`}>
-              <div className="flex items-baseline gap-2.5 mb-3">
-                <h2 className={LABEL}>Typical build path</h2>
-                <span className="text-[11px] text-lol-text">
-                  purchase order recorded live by MayhemStats Tracker players
-                </span>
-              </div>
-              <div className="flex flex-wrap items-start gap-x-2 gap-y-3">
-                {buildPath.map((e, i) => {
-                  const wr = e.picks > 0 ? ((e.wins / e.picks) * 100).toFixed(0) : "0";
-                  const low = e.picks < 20;
-                  return (
-                    <div key={e.item_id} className="flex items-center gap-x-2">
-                      {/* Hidden on narrow screens, where wrapping would leave a
-                      row starting with an arrow */}
-                      {i > 0 && (
-                        <span className="hidden min-[701px]:inline text-lol-text/50 text-sm mb-5">
-                          →
-                        </span>
-                      )}
-                      <div
-                        className="flex flex-col items-center w-[56px]"
-                        title={`${getItemName(itemData, e.item_id)} - ${ordinal(i + 1)} item, bought in ${formatWhole(e.picks)} tracked games`}
-                      >
-                        <span className="rounded-md overflow-hidden leading-none">
-                          <ItemIcon itemData={itemData} itemId={e.item_id} size={40} />
-                        </span>
-                        <span className="text-[11px] text-lol-gold mt-1">{ordinal(i + 1)}</span>
-                        <span
-                          className={`text-[10px] ${low ? "text-lol-text" : "text-lol-text-bright"}`}
-                        >
-                          {wr}%{low ? "*" : ""} · {formatWhole(e.picks)} g
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
         </>
       )}
       <div className="detail-lists">

@@ -16,6 +16,7 @@ export function parseParticipants(raw: any, selfPuuids: string[] | null): Parsed
     const name =
       identity?.player?.gameName ||
       identity?.player?.summonerName ||
+      p.riotIdGameName ||
       p.summonerName ||
       `Player ${i + 1}`;
 

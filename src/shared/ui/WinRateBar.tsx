@@ -23,7 +23,7 @@ export default function WinRateBar({
 
   return (
     <div
-      className="flex items-center gap-2"
+      className="win-meter flex items-center gap-2"
       title={lowSample ? `Only ${total} game${total === 1 ? "" : "s"} - small sample` : undefined}
     >
       {/* The track floors at 32px rather than 64: flex-1 gives it the room
@@ -31,7 +31,7 @@ export default function WinRateBar({
           cells in the app's friend and champion panels. (Tailwind scans
           comments as well as code, so no class name is spelled out here.) */}
       <div
-        className={`flex-1 h-1.5 rounded bg-lol-border overflow-hidden min-w-8 ${
+        className={`win-track flex-1 h-1.5 rounded bg-lol-border min-w-8 ${
           meterFrom === "sm" ? "hidden sm:block" : ""
         }`}
       >

@@ -165,6 +165,10 @@ export interface LiveGameState {
   // by replacing a summoner spell's name - so this is what to strike off the
   // board, not what to choose between.
   takenAugments?: string[];
+  // Augment display names on the selection screen right now, in card order.
+  // Only filled when the app runs on ow-electron, whose game-events feed
+  // reports the offer; empty everywhere else.
+  offeredAugments?: string[];
   // Item ids in the player's inventory right now, so the build panel can say
   // what is left to buy rather than recommending what is already in the bag.
   // Unordered: it is the contents of six slots, not a purchase history.

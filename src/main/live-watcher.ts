@@ -3,6 +3,7 @@ import { LiveGameSession, matchSessionToGame, type LiveItemEvent } from "../shar
 import type { LiveGameState } from "../shared/api";
 import { getMainWindow } from "./window-ref";
 import * as db from "./db";
+import { getOfferedAugments } from "./ow-augments";
 
 // Build-order tracking: while a game runs, snapshots of the Live Client
 // Data API are diffed into item add/remove events for all ten players (plus
@@ -67,6 +68,7 @@ export function getLiveGame(): LiveGameState {
     gameMode: session.gameMode,
     gameTime: session.lastGameTime,
     takenAugments: session.takenAugments(),
+    offeredAugments: getOfferedAugments(),
     heldItems: session.heldItems(),
     queueId: session.queueId,
   };
@@ -87,11 +89,17 @@ function pushLiveGame() {
     state.championName,
     state.queueId,
     state.takenAugments?.length ?? 0,
+    state.offeredAugments ?? [],
     [...(state.heldItems ?? [])].sort((a, b) => a - b),
   ]);
   if (key === lastPushed) return;
   lastPushed = key;
   getMainWindow()?.webContents.send("live:changed", state);
+}
+
+// For a change that did not come from this watcher's own poll
+export function notifyLiveChanged() {
+  pushLiveGame();
 }
 
 function endSession() {

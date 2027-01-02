@@ -18,7 +18,14 @@ import ItemIcon from "../components/ItemIcon";
 import PatchRangeSelect from "../../shared/ui/PatchRangeSelect";
 import WinRateBar from "../../shared/ui/WinRateBar";
 import { RARITY_LABEL, RARITY_TEXT } from "../../shared/ui/rarity";
-import { assignTiers, MIN_SAMPLE, rankForBuild, score, winRate } from "../../shared/score";
+import {
+  assignTiers,
+  MIN_SAMPLE,
+  rankForBuild,
+  score,
+  winRate,
+  type Tier,
+} from "../../shared/score";
 import TierBadge from "../../shared/ui/TierBadge";
 import { formatPatch, patchesIn, patchLabel } from "../../shared/patch";
 import { formatWhole } from "../lib/format";
@@ -204,6 +211,27 @@ export default function Live() {
     return groups;
   }, [augments, augmentData]);
 
+  // What the selection screen is offering, in card order, each with the tier
+  // it holds within its own rarity for this champion. Null tier when there is
+  // no community data for the pairing, or the name matched no augment.
+  const offer = useMemo(() => {
+    const tierById = new Map<number, Tier>();
+    for (const rows of byRarity.values()) {
+      for (const [id, tier] of assignTiers(
+        rows,
+        (a) => score(a.wins, a.picks),
+        (a) => a.augment_id,
+      )) {
+        tierById.set(id, tier);
+      }
+    }
+    return (live?.offeredAugments ?? []).map((name) => {
+      const id = [...augmentIdsFromNames(augmentData, [name])][0] ?? null;
+      const row = id == null ? undefined : augments.find((a) => a.augment_id === id);
+      return { name, id, row, tier: id == null ? undefined : tierById.get(id) };
+    });
+  }, [live?.offeredAugments, augmentData, augments, byRarity]);
+
   // Leaving a game should not leave a dead page on screen. Null is "not asked
   // yet" rather than "no game", so this waits for an answer instead of
   // bouncing off the tab the moment it is opened.
@@ -255,6 +283,36 @@ export default function Live() {
           />
         </div>
       </div>
+
+      {offer.length > 0 && (
+        <div className={`${PANEL} p-3`}>
+          <p className="text-[11px] font-semibold uppercase tracking-[.08em] text-lol-gold mb-2">
+            Your offer
+          </p>
+          <ul className="grid gap-2 grid-cols-1 min-[700px]:grid-cols-3">
+            {offer.map((o) => (
+              <li
+                key={o.name}
+                className="flex items-center justify-between gap-2 rounded-md border border-lol-border/50 px-3 py-2"
+              >
+                <div className="min-w-0">
+                  {o.id != null ? (
+                    <AugmentIcon augmentId={o.id} size={28} showName />
+                  ) : (
+                    <span className="text-sm text-lol-text-bright">{o.name}</span>
+                  )}
+                  <div className="text-[11px] text-lol-text mt-1">
+                    {o.row
+                      ? `${score(o.row.wins, o.row.picks).toFixed(1)} score · ${formatWhole(o.row.picks)} picks`
+                      : "No community data for this champion"}
+                  </div>
+                </div>
+                {o.row && o.tier && <TierBadge tier={o.tier} games={o.row.picks} />}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {!!live.takenAugments?.length && (
         <div className={PANEL + " p-3 flex items-center justify-between gap-4 text-sm"}>

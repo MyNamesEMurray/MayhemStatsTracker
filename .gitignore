@@ -3,4 +3,4 @@ out/
 dist/
 data/
 !website/public/data/
-
+.ow-native/

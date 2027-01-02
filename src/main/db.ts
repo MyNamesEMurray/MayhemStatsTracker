@@ -17,7 +17,10 @@ function getDbPath() {
 
 export function initDatabase() {
   const dbPath = getDbPath();
-  db = new Database(dbPath);
+  // ow-electron runs a newer Electron than the app is built for, so its native
+  // binding is a separate file fetched by scripts/dev-ow.mjs
+  const nativeBinding = process.env.MAYHEM_OW_SQLITE;
+  db = new Database(dbPath, nativeBinding ? { nativeBinding } : undefined);
   db.pragma("journal_mode = WAL");
   // The standard pairing with WAL. FULL fsyncs on every commit, which this
   // workload does not need: the worst case at NORMAL is losing the last

@@ -13,7 +13,13 @@ import {
   fetchCurrentQueueId,
 } from "./lcu";
 import { refreshLiveDebug } from "./live-debug";
-import { refreshLiveWatcher, setGameEndedHandler, setQueueLookup } from "./live-watcher";
+import {
+  notifyLiveChanged,
+  refreshLiveWatcher,
+  setGameEndedHandler,
+  setQueueLookup,
+} from "./live-watcher";
+import { startOverwolfAugments } from "./ow-augments";
 import { isUpdating } from "./update-state";
 import { refreshStartupPath, startedHidden } from "./startup";
 import { uploadPendingGames } from "./upload";
@@ -171,6 +177,7 @@ app.whenReady().then(async () => {
   // registered first so a game already running when the app starts gets one.
   setQueueLookup(fetchCurrentQueueId);
   refreshLiveWatcher();
+  startOverwolfAugments(notifyLiveChanged);
 
   // Riot publishes a finished match to the client a few seconds after the
   // game ends, so chase it briefly instead of waiting for the next poll
